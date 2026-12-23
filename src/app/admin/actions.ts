@@ -1,0 +1,166 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { clearAdminSession, getAdminDb } from "@/lib/admin-auth";
+import {
+  savePricingConfig,
+  syncServiceMarginBaseline,
+  syncServicePricesWithJap,
+} from "@/lib/pricing-guard";
+import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
+import type { ActionState } from "@/lib/types";
+
+const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook", "x", "telegram"];
+
+export async function adminLogoutAction() {
+  await clearAdminSession();
+  redirect("/admin/login");
+}
+
+export async function adjustBalanceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const db = await getAdminDb();
+  const userId = String(formData.get("user_id") ?? "");
+  const amount = Number(formData.get("amount") ?? 0);
+  const note = String(formData.get("note") ?? "");
+  if (!amount) return { error: "Weka kiasi (chanya kuongeza, hasi kupunguza)." };
+
+  const { error } = await db.rpc("admin_adjust_balance", { p_user_id: userId, p_amount: amount, p_note: note });
+  if (error) return { error: error.message };
+  refresh();
+  return { ok: true, message: "Salio limesasishwa." };
+}
+
+export async function reviewDepositAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id"));
+  const approve = formData.get("approve") === "1";
+  await db.rpc("admin_review_deposit", { p_tx_id: id, p_approve: approve });
+  refresh();
+}
+
+export async function syncGatewayDepositsAction() {
+  await getAdminDb();
+  await syncPendingGatewayDeposits(undefined, 0);
+  refresh();
+}
+
+export async function updateOrderStatusAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id"));
+  const status = String(formData.get("status"));
+  const remainsRaw = formData.get("remains");
+  const remains = remainsRaw ? Number(remainsRaw) : null;
+  await db.rpc("admin_update_order_status", { p_order_id: id, p_status: status, p_remains: remains });
+  refresh();
+}
+
+function parseService(formData: FormData) {
+  const platform = String(formData.get("platform") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const rate = Number(formData.get("rate_per_1000"));
+  const min = Number(formData.get("min_quantity"));
+  const max = Number(formData.get("max_quantity"));
+  if (!PLATFORMS.includes(platform)) return { error: "Chagua mtandao sahihi." } as const;
+  if (!name) return { error: "Weka jina la huduma." } as const;
+  if (!(rate >= 0)) return { error: "Bei si sahihi." } as const;
+  if (!(min > 0) || !(max >= min)) return { error: "Min/Max si sahihi." } as const;
+  return {
+    data: {
+      platform,
+      name,
+      description: String(formData.get("description") ?? "").trim() || null,
+      rate_per_1000: rate,
+      min_quantity: min,
+      max_quantity: max,
+      provider_service_id: String(formData.get("provider_service_id") ?? "").trim() || null,
+      is_active: formData.get("is_active") === "on",
+    },
+  } as const;
+}
+
+export async function saveServiceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const db = await getAdminDb();
+  const parsed = parseService(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const id = formData.get("id");
+  const { data: saved, error } = id
+    ? await db.from("services").update(parsed.data).eq("id", Number(id)).select("id").single()
+    : await db.from("services").insert(parsed.data).select("id").single();
+  if (error) return { error: error.message };
+
+  if (saved?.id) {
+    await syncServiceMarginBaseline(
+      saved.id,
+      parsed.data.rate_per_1000,
+      parsed.data.provider_service_id,
+    );
+  }
+  refresh();
+  return { ok: true, message: id ? "Huduma imesasishwa." : "Huduma imeongezwa." };
+}
+
+export async function deleteServiceAction(formData: FormData) {
+  const db = await getAdminDb();
+  await db.from("services").delete().eq("id", Number(formData.get("id")));
+  refresh();
+}
+
+export async function savePricingConfigAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await getAdminDb();
+  const usdToTzs = Number(formData.get("usd_to_tzs"));
+  const minProfitPct = Number(formData.get("min_profit_pct"));
+  const autoSyncPrices = formData.get("auto_sync_prices") === "on";
+
+  const res = await savePricingConfig({ usdToTzs, minProfitPct, autoSyncPrices });
+  if (!res.ok) return { error: res.error ?? "Imeshindikana kuhifadhi mipangilio." };
+
+  let synced = 0;
+  if (autoSyncPrices) {
+    const syncRes = await syncServicePricesWithJap({ force: true });
+    synced = syncRes.updated;
+  }
+
+  refresh();
+  return {
+    ok: true,
+    message:
+      synced > 0
+        ? `Mipangilio imehifadhiwa na huduma ${synced} zimesasishwa bei papo hapo.`
+        : "Mipangilio ya USD na faida imehifadhiwa.",
+  };
+}
+
+export async function repriceRiskServicesAction(): Promise<ActionState> {
+  await getAdminDb();
+  const syncRes = await syncServicePricesWithJap({ force: true });
+  refresh();
+  return {
+    ok: true,
+    message:
+      syncRes.updated > 0
+        ? `Huduma ${syncRes.updated} zimesasishwa bei (kupanda/kushuka) kulinda faida.`
+        : "Bei zote tayari zinaendana na soko la sasa la JAP!",
+  };
+}
+
+export async function applySingleServicePriceAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id"));
+  const rate = Number(formData.get("rate_per_1000"));
+  if (!id || !(rate > 0)) return;
+  const { data } = await db
+    .from("services")
+    .update({ rate_per_1000: rate })
+    .eq("id", id)
+    .select("provider_service_id")
+    .single();
+  if (data) {
+    await syncServiceMarginBaseline(id, rate, data.provider_service_id);
+  }
+  refresh();
+}

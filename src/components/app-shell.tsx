@@ -1,0 +1,156 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import {
+  LayoutDashboard,
+  PlusCircle,
+  ListOrdered,
+  Wallet,
+  LifeBuoy,
+  Users,
+  Package,
+  ClipboardList,
+  CreditCard,
+  ShieldCheck,
+  Menu,
+  X,
+  LogOut,
+  User,
+  type LucideIcon,
+} from "lucide-react";
+import { Logo } from "@/components/logo";
+import { cn } from "@/lib/format";
+import { logoutAction } from "@/app/(auth)/actions";
+
+const ICONS: Record<string, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  new: PlusCircle,
+  orders: ListOrdered,
+  funds: Wallet,
+  support: LifeBuoy,
+  users: Users,
+  services: Package,
+  allorders: ClipboardList,
+  payments: CreditCard,
+  admin: ShieldCheck,
+  profile: User,
+};
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: keyof typeof ICONS;
+  external?: boolean;
+  action?: "open-ai";
+};
+
+export function AppShell({
+  nav,
+  title,
+  header,
+  onLogout,
+  children,
+}: {
+  nav: NavItem[];
+  title: string;
+  header: React.ReactNode;
+  onLogout?: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  const isActive = (href: string) =>
+    href === "/dashboard" || href === "/admin" ? pathname === href : pathname.startsWith(href);
+
+  const links = (
+    <nav className="flex flex-1 flex-col gap-2">
+      {nav.map((item) => {
+        const Icon = ICONS[item.icon];
+        const active = !item.external && isActive(item.href);
+        const cls = cn(
+          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition",
+          active
+            ? "neu-inset font-semibold text-emerald-700"
+            : "text-slate-600 hover:bg-white/60 hover:text-slate-950",
+        );
+        return item.action === "open-ai" ? (
+          <button
+            key={item.href}
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              window.dispatchEvent(new Event("kuzafasta:open-ai"));
+            }}
+            className={cls}
+          >
+            <Icon className="h-5 w-5 text-emerald-600" /> {item.label}
+          </button>
+        ) : item.external ? (
+          <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className={cls}>
+            <Icon className="h-5 w-5 text-emerald-600" /> {item.label}
+          </a>
+        ) : (
+          <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={cls}>
+            <Icon className={cn("h-5 w-5", active ? "text-emerald-600" : "text-slate-500")} /> {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const logout = (
+    <form action={onLogout ?? logoutAction}>
+      <button className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-rose-50 hover:text-rose-700">
+        <LogOut className="h-5 w-5" /> Toka
+      </button>
+    </form>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-[#eef2f6]">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/80 bg-[#eef2f6] p-4 shadow-[4px_0_16px_#d8dfe9] lg:flex">
+        <div className="mb-8 px-2 pt-1">
+          <Logo href="/dashboard" />
+        </div>
+        {links}
+        {logout}
+      </aside>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={() => setOpen(false)} />
+          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col border-r border-white/80 bg-[#eef2f6] p-4 shadow-2xl">
+            <div className="mb-8 flex items-center justify-between px-2 pt-1">
+              <Logo href="/dashboard" />
+              <button onClick={() => setOpen(false)} aria-label="Funga menyu" className="neu-sm p-2 text-slate-700">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {links}
+            {logout}
+          </aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/80 bg-[#eef2f6]/90 px-4 py-3 backdrop-blur-xl sm:px-6">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setOpen(true)} aria-label="Fungua menyu" className="neu-sm p-2 text-slate-800 lg:hidden">
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className="text-sm font-semibold text-slate-700">{title}</span>
+          </div>
+          {header}
+        </header>
+        <main className="relative flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}

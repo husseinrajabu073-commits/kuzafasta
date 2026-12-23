@@ -1,8 +1,34 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ADMIN_COOKIE_NAME, verifyAdminToken } from "@/lib/admin-token";
+
+const USER_PROTECTED = ["/dashboard"];
+const AUTH_PAGES = ["/login", "/register"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const path = request.nextUrl.pathname;
+
+  const redirectTo = (to: string) => {
+    const target = request.nextUrl.clone();
+    target.pathname = to;
+    target.search = "";
+    const res = NextResponse.redirect(target);
+    response.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
+  };
+
+  // Ulinzi wa Admin Panel (kupitia signed HttpOnly passcode cookie pekee)
+  if (path.startsWith("/admin")) {
+    const adminOk = verifyAdminToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value);
+    if (path === "/admin/login") {
+      return adminOk ? redirectTo("/admin") : response;
+    }
+    if (!adminOk) {
+      return redirectTo("/admin/login");
+    }
+    return response;
+  }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -26,7 +52,16 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Refreshes the auth session if expired.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user && USER_PROTECTED.some((p) => path.startsWith(p))) {
+    return redirectTo("/login");
+  }
+  if (user && AUTH_PAGES.some((p) => path.startsWith(p))) {
+    return redirectTo("/dashboard");
+  }
 
   return response;
 }
