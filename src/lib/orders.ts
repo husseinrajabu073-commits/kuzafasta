@@ -25,6 +25,18 @@ export async function submitOrder(
 ): Promise<{ order?: Order; discountPct?: number; savedTzs?: number; error?: string }> {
   const { serviceId, link, quantity } = input;
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { error: "Hujaingia kwenye akaunti." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) {
+    return { error: "Usanidi wa server haujakamilika (SUPABASE_SECRET_KEY)." };
+  }
+
   // Hakikisha bei za huduma zimeendana na JAP (juu au chini) kabla ya kukata salio, bila kusimamisha oda
   await syncServicePricesWithJap().catch(() => null);
 
@@ -32,7 +44,7 @@ export async function submitOrder(
   let savedTzs = 0;
   let serviceProviderId: string | null = null;
 
-  const { data: svc } = await supabase
+  const { data: svc } = await admin
     .from("services")
     .select("rate_per_1000, provider_service_id, max_quantity")
     .eq("id", serviceId)
@@ -60,16 +72,26 @@ export async function submitOrder(
     }
   }
 
-  const rpcArgs: Record<string, unknown> = {
+  let { data: order, error: rpcError } = await admin.rpc("place_order", {
+    p_user_id: user.id,
     p_service_id: serviceId,
     p_link: link,
     p_quantity: quantity,
-  };
-  if (discountPct > 0) {
-    rpcArgs.p_discount_pct = discountPct;
-  }
+    p_discount_pct: discountPct,
+  });
 
-  const { data: order, error: rpcError } = await supabase.rpc("place_order", rpcArgs);
+  // Fallback ya muda mfupi kabla ya kuendesha SQL mpya kwenye Supabase
+  if (rpcError && rpcError.message.toLowerCase().includes("could not find the function")) {
+    const legacyArgs: Record<string, unknown> = {
+      p_service_id: serviceId,
+      p_link: link,
+      p_quantity: quantity,
+    };
+    if (discountPct > 0) legacyArgs.p_discount_pct = discountPct;
+    const legacy = await supabase.rpc("place_order", legacyArgs);
+    order = legacy.data;
+    rpcError = legacy.error;
+  }
 
   if (rpcError || !order) {
     return { error: rpcError?.message ?? "Imeshindikana kuweka oda." };
@@ -87,17 +109,14 @@ export async function submitOrder(
 
       if (providerData.order) {
         const providerOrderId = String(providerData.order);
-        const admin = createAdminClient();
-        if (admin) {
-          await admin
-            .from("orders")
-            .update({
-              provider_order_id: providerOrderId,
-              status: "in_progress",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", placed.id);
-        }
+        await admin
+          .from("orders")
+          .update({
+            provider_order_id: providerOrderId,
+            status: "in_progress",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", placed.id);
         return {
           order: {
             ...placed,
