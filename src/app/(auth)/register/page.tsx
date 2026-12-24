@@ -6,15 +6,17 @@ import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
 import { registerAction } from "../actions";
 import { FormMessage } from "@/components/form-message";
 import { GoogleAuthButton } from "@/components/google-auth-button";
+import { useLanguage } from "@/components/language-provider";
 
 export default function RegisterPage() {
+  const { t } = useLanguage();
   const [state, action, pending] = useActionState(registerAction, null);
   const [showPin, setShowPin] = useState(false);
 
   return (
     <div className="neu p-6 sm:p-8">
-      <h1 className="text-2xl font-extrabold text-slate-950">Fungua Akaunti</h1>
-      <p className="mt-1 text-sm text-slate-600">Anza haraka kwa Google au fungua kwa username, simu na PIN yako ya tarakimu 4.</p>
+      <h1 className="text-2xl font-extrabold text-slate-950">{t.auth.regTitle}</h1>
+      <p className="mt-1 text-sm text-slate-600">{t.auth.regSubtitle}</p>
 
       <div className="mt-5">
         <GoogleAuthButton />
@@ -22,25 +24,25 @@ export default function RegisterPage() {
 
       <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
         <span className="h-px flex-1 bg-slate-200" />
-        <span>au jisajili kwa PIN</span>
+        <span>{t.auth.regDivider}</span>
         <span className="h-px flex-1 bg-slate-200" />
       </div>
 
       <form action={action} className="space-y-4">
         <div>
-          <label className="label" htmlFor="username">Username</label>
+          <label className="label" htmlFor="username">{t.auth.usernameLabel}</label>
           <input
             id="username"
             name="username"
             required
             minLength={2}
             autoComplete="username"
-            placeholder="Mfano: hussein_tz"
+            placeholder={t.auth.usernamePlaceholder}
             className="input"
           />
         </div>
         <div>
-          <label className="label" htmlFor="phone">Namba ya Simu</label>
+          <label className="label" htmlFor="phone">{t.auth.phoneLabel}</label>
           <input
             id="phone"
             name="phone"
@@ -52,7 +54,7 @@ export default function RegisterPage() {
           />
         </div>
         <div>
-          <label className="label" htmlFor="pin">PIN ya Siri (Tarakimu 4)</label>
+          <label className="label" htmlFor="pin">{t.auth.regPinLabel}</label>
           <div className="relative">
             <input
               id="pin"
@@ -69,16 +71,16 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setShowPin((v) => !v)}
-              aria-label={showPin ? "Ficha PIN" : "Onyesha PIN"}
+              aria-label={showPin ? t.auth.hidePin : t.auth.showPin}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900"
             >
               {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Utatumia PIN hii kuingia kwenye akaunti yako.</p>
+          <p className="mt-1 text-xs text-slate-500">{t.auth.regPinHint}</p>
         </div>
         <div>
-          <label className="label" htmlFor="confirm_pin">Thibitisha PIN</label>
+          <label className="label" htmlFor="confirm_pin">{t.auth.confirmPinLabel}</label>
           <input
             id="confirm_pin"
             name="confirm_pin"
@@ -97,14 +99,14 @@ export default function RegisterPage() {
 
         <button type="submit" disabled={pending} className="btn-primary w-full">
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-          {pending ? "Inatengeneza akaunti..." : "Jisajili Bure"}
+          {pending ? t.auth.regLoading : t.auth.regBtn}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-600">
-        Una akaunti tayari?{" "}
+        {t.auth.hasAccount}{" "}
         <Link href="/login" className="font-bold text-emerald-700 hover:underline">
-          Ingia
+          {t.auth.signInLink}
         </Link>
       </p>
     </div>

@@ -6,15 +6,17 @@ import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { loginAction } from "../actions";
 import { FormMessage } from "@/components/form-message";
 import { GoogleAuthButton } from "@/components/google-auth-button";
+import { useLanguage } from "@/components/language-provider";
 
 export default function LoginPage() {
+  const { t } = useLanguage();
   const [state, action, pending] = useActionState(loginAction, null);
   const [showPin, setShowPin] = useState(false);
 
   return (
     <div className="neu p-6 sm:p-8">
-      <h1 className="text-2xl font-extrabold text-slate-950">Karibu tena 👋</h1>
-      <p className="mt-1 text-sm text-slate-600">Chagua kuendelea na Google kwa haraka, au ingia kwa username/simu na PIN.</p>
+      <h1 className="text-2xl font-extrabold text-slate-950">{t.auth.loginTitle}</h1>
+      <p className="mt-1 text-sm text-slate-600">{t.auth.loginSubtitle}</p>
 
       <div className="mt-5">
         <GoogleAuthButton />
@@ -22,25 +24,25 @@ export default function LoginPage() {
 
       <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
         <span className="h-px flex-1 bg-slate-200" />
-        <span>au ingia kwa PIN</span>
+        <span>{t.auth.loginDivider}</span>
         <span className="h-px flex-1 bg-slate-200" />
       </div>
 
       <form action={action} className="space-y-4">
         <div>
-          <label className="label" htmlFor="identifier">Username au Namba ya Simu</label>
+          <label className="label" htmlFor="identifier">{t.auth.identifierLabel}</label>
           <input
             id="identifier"
             name="identifier"
             required
             autoComplete="username"
-            placeholder="Mfano: hussein_tz au 0712345678"
+            placeholder={t.auth.identifierPlaceholder}
             className="input"
           />
         </div>
 
         <div>
-          <label className="label" htmlFor="pin">PIN Yako</label>
+          <label className="label" htmlFor="pin">{t.auth.pinLabel}</label>
           <div className="relative">
             <input
               id="pin"
@@ -57,7 +59,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPin((v) => !v)}
-              aria-label={showPin ? "Ficha PIN" : "Onyesha PIN"}
+              aria-label={showPin ? t.auth.hidePin : t.auth.showPin}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900"
             >
               {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -69,14 +71,14 @@ export default function LoginPage() {
 
         <button type="submit" disabled={pending} className="btn-primary w-full">
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-          {pending ? "Inaingia..." : "Ingia"}
+          {pending ? t.auth.loginLoading : t.auth.loginBtn}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-600">
-        Huna akaunti?{" "}
+        {t.auth.noAccount}{" "}
         <Link href="/register" className="font-bold text-emerald-700 hover:underline">
-          Jisajili Bure
+          {t.auth.registerFree}
         </Link>
       </p>
     </div>

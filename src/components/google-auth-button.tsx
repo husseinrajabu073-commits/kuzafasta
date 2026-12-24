@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { FormMessage } from "@/components/form-message";
+import { useLanguage } from "@/components/language-provider";
 
 function GoogleIcon() {
   return (
@@ -30,21 +31,23 @@ function GoogleIcon() {
 }
 
 function CallbackErrorMessage() {
+  const { t } = useLanguage();
   const params = useSearchParams();
   const code = params.get("error");
   if (!code) return null;
 
   const text =
     code === "google_cancelled"
-      ? "Umeghairi kuingia kwa Google. Unaweza kujaribu tena au kuingia kwa PIN."
+      ? t.auth.googleCancelled
       : code === "google_failed"
-        ? "Imeshindikana kukamilisha kuingia kwa Google. Jaribu tena au ingia kwa PIN."
+        ? t.auth.googleFailed
         : undefined;
 
   return text ? <FormMessage error={text} /> : null;
 }
 
-export function GoogleAuthButton({ label = "Endelea na Google" }: { label?: string }) {
+export function GoogleAuthButton() {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -66,13 +69,13 @@ export function GoogleAuthButton({ label = "Endelea na Google" }: { label?: stri
         const msg = oauthErr.message.toLowerCase();
         setError(
           msg.includes("not enabled") || msg.includes("unsupported provider")
-            ? "Kuingia kwa Google bado hakujawashwa kwenye mfumo. Tumia PIN hapo chini."
-            : "Imeshindikana kuunganisha na Google. Jaribu tena.",
+            ? t.auth.googleDisabled
+            : t.auth.googleConnectErr,
         );
         setLoading(false);
       }
     } catch {
-      setError("Tatizo la mtandao wakati wa kufungua Google. Jaribu tena.");
+      setError(t.auth.googleNetworkErr);
       setLoading(false);
     }
   }
@@ -86,7 +89,7 @@ export function GoogleAuthButton({ label = "Endelea na Google" }: { label?: stri
         className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-slate-50 active:scale-[0.99] disabled:opacity-60"
       >
         {loading ? <Loader2 className="h-5 w-5 animate-spin text-slate-600" /> : <GoogleIcon />}
-        <span>{loading ? "Inaelekeza Google..." : label}</span>
+        <span>{loading ? t.auth.googleRedirecting : t.auth.googleContinue}</span>
       </button>
 
       <FormMessage error={error} />

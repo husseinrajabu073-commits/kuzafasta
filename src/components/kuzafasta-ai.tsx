@@ -3,29 +3,21 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bot, Loader2, Send, X } from "lucide-react";
+import { useLanguage } from "@/components/language-provider";
 import { cn } from "@/lib/format";
 
 type Msg = { role: "user" | "assistant"; text: string };
 
-const STARTERS = [
-  "Bei za huduma zikoje?",
-  "Nimeweka pesa lakini haijaingia",
-  "Nisaidie kuweka oda",
-  "Salio langu ni ngapi?",
-];
-
 export function KuzafastaAI() {
   const router = useRouter();
+  const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState<Msg[]>([
-    {
-      role: "assistant",
-      text: "Habari! Mimi ni Kuzafasta AI. Naweza kujibu maswali yako, kukagua malipo yaliyokwama kwenye Add Funds, au kukusaidia kuweka oda papo hapo. Nikusaidieje leo?",
-    },
-  ]);
+  const [extraMessages, setExtraMessages] = useState<Msg[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
+
+  const messages: Msg[] = [{ role: "assistant", text: t.ai.greeting }, ...extraMessages];
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -35,14 +27,14 @@ export function KuzafastaAI() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading, open]);
+  }, [extraMessages.length, loading, open]);
 
   async function sendText(text: string) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
-    const next: Msg[] = [...messages, { role: "user", text: trimmed }];
-    setMessages(next);
+    const nextExtra: Msg[] = [...extraMessages, { role: "user", text: trimmed }];
+    setExtraMessages(nextExtra);
     setInput("");
     setLoading(true);
 
@@ -50,21 +42,23 @@ export function KuzafastaAI() {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({
+          messages: [{ role: "assistant", text: t.ai.greeting }, ...nextExtra],
+        }),
       });
       const json = (await res.json()) as { reply?: string; error?: string };
-      setMessages((prev) => [
+      setExtraMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: json.reply || json.error || "Samahani, jaribu tena.",
+          text: json.reply || json.error || t.ai.retryError,
         },
       ]);
       router.refresh();
     } catch {
-      setMessages((prev) => [
+      setExtraMessages((prev) => [
         ...prev,
-        { role: "assistant", text: "Tatizo la mtandao. Jaribu tena." },
+        { role: "assistant", text: t.ai.networkError },
       ]);
     } finally {
       setLoading(false);
@@ -81,12 +75,10 @@ export function KuzafastaAI() {
           className="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#00e676] text-slate-950 shadow-[0_8px_28px_rgba(0,230,118,0.55),-4px_-4px_12px_#ffffff] transition hover:scale-105 active:scale-95"
         >
           <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
-            {/* Back SMS bubble */}
             <path
               d="M9.5 8.5c-3.3 0-6 2.3-6 5.2 0 1.3.5 2.5 1.5 3.4L4.2 20l3-1c.7.2 1.5.4 2.3.4 3.3 0 6-2.3 6-5.2s-2.7-5.7-6-5.7Z"
               className="fill-slate-950"
             />
-            {/* Front SMS bubble with green cutout border */}
             <path
               d="M14.5 4.2c3.5 0 6.3 2.5 6.3 5.5 0 1.4-.6 2.7-1.6 3.7l.7 2.8-3-1c-.8.3-1.6.4-2.4.4-3.5 0-6.3-2.5-6.3-5.5s2.8-5.9 6.3-5.9Z"
               className="fill-slate-950 stroke-[#00e676]"
@@ -112,7 +104,7 @@ export function KuzafastaAI() {
               <div>
                 <div className="text-sm font-extrabold">Kuzafasta AI</div>
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Msaidizi wa Saa 24/7
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t.ai.supportSub}
                 </div>
               </div>
             </div>
@@ -149,9 +141,9 @@ export function KuzafastaAI() {
               </div>
             ))}
 
-            {messages.length === 1 && !loading && (
+            {extraMessages.length === 0 && !loading && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {STARTERS.map((s) => (
+                {t.ai.starters.map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -168,7 +160,7 @@ export function KuzafastaAI() {
               <div className="flex justify-start">
                 <div className="neu-sm flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-slate-600">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
-                  Inachakata...
+                  {lang === "en" ? "Processing..." : "Inachakata..."}
                 </div>
               </div>
             )}
@@ -186,7 +178,7 @@ export function KuzafastaAI() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Uliza swali, kagua malipo au agiza..."
+              placeholder={t.ai.placeholder}
               className="input !rounded-full !py-2.5 !text-xs"
             />
             <button
