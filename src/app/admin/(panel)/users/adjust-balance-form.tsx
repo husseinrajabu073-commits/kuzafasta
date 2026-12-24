@@ -39,10 +39,10 @@ export function AdjustBalanceForm({ userId }: { userId: string }) {
             name="pin"
             type="text"
             inputMode="numeric"
-            pattern="[0-9]{4,6}"
-            maxLength={6}
+            pattern="[0-9]{4}"
+            maxLength={4}
             required
-            placeholder="PIN (tarakimu 4-6)"
+            placeholder="PIN (tarakimu 4)"
             className="input !py-2 !text-xs"
           />
           <button disabled={pinPending} className="btn-primary !px-3 !py-2 !text-xs">

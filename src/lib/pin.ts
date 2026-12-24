@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 export function isValidPin(pin: string): boolean {
-  return /^\d{4,6}$/.test(pin.trim());
+  return /^\d{4}$/.test(pin.trim());
 }
 
 export function hashPin(pin: string): string {

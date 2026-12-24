@@ -37,7 +37,7 @@ export async function adminSetUserPinAction(_prev: ActionState, formData: FormDa
   const userId = String(formData.get("user_id") ?? "").trim();
   const pin = String(formData.get("pin") ?? "").trim();
   if (!userId) return { error: "Mtumiaji hapatikani." };
-  if (!isValidPin(pin)) return { error: "PIN lazima iwe tarakimu 4 hadi 6." };
+  if (!isValidPin(pin)) return { error: "PIN lazima iwe tarakimu 4." };
 
   const { data: authData, error: fetchErr } = await db.auth.admin.getUserById(userId);
   if (fetchErr || !authData.user) return { error: "Mtumiaji hapatikani kwenye Auth." };

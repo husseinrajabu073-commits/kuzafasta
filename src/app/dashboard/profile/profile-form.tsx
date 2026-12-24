@@ -72,7 +72,7 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
               <h2 className="text-base font-extrabold text-slate-950">
                 {hasPin ? "Badilisha PIN ya Kuingia" : "Weka PIN ya Kuingia"}
               </h2>
-              <p className="text-xs text-slate-500">Tumia tarakimu 4 hadi 6 za namba kulinda akaunti yako.</p>
+              <p className="text-xs text-slate-500">Tumia tarakimu 4 za namba kulinda akaunti yako.</p>
             </div>
           </div>
           <button
@@ -93,8 +93,8 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
               name="current_pin"
               type={showPin ? "text" : "password"}
               inputMode="numeric"
-              pattern="[0-9]{4,6}"
-              maxLength={6}
+              pattern="[0-9]{4}"
+              maxLength={4}
               required
               placeholder="••••"
               className="input tracking-[0.35em]"
@@ -104,14 +104,14 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="new_pin">PIN Mpya (Tarakimu 4–6)</label>
+            <label className="label" htmlFor="new_pin">PIN Mpya (Tarakimu 4)</label>
             <input
               id="new_pin"
               name="new_pin"
               type={showPin ? "text" : "password"}
               inputMode="numeric"
-              pattern="[0-9]{4,6}"
-              maxLength={6}
+              pattern="[0-9]{4}"
+              maxLength={4}
               required
               placeholder="••••"
               className="input tracking-[0.35em]"
@@ -124,8 +124,8 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
               name="confirm_pin"
               type={showPin ? "text" : "password"}
               inputMode="numeric"
-              pattern="[0-9]{4,6}"
-              maxLength={6}
+              pattern="[0-9]{4}"
+              maxLength={4}
               required
               placeholder="••••"
               className="input tracking-[0.35em]"

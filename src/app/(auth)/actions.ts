@@ -55,7 +55,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     return { error: "Weka username au namba yako ya simu." };
   }
   if (!isValidPin(pin)) {
-    return { error: "Weka PIN sahihi ya tarakimu 4 hadi 6." };
+    return { error: "Weka PIN sahihi ya tarakimu 4." };
   }
 
   const ip = await getRequestIp();
@@ -160,7 +160,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     return { error: "Weka namba sahihi ya simu ya Tanzania (mfano: 0712345678)." };
   }
   if (!isValidPin(pin)) {
-    return { error: "PIN lazima iwe tarakimu 4 hadi 6 (namba pekee, mfano 4829)." };
+    return { error: "PIN lazima iwe tarakimu 4 (namba pekee, mfano 4829)." };
   }
   if (pin !== confirmPin) {
     return { error: "PIN ulizoingiza hazifanani. Hakikisha umezirudia kwa usahihi." };

@@ -41,15 +41,15 @@ export default function RegisterPage() {
           />
         </div>
         <div>
-          <label className="label" htmlFor="pin">PIN ya Siri (Tarakimu 4–6)</label>
+          <label className="label" htmlFor="pin">PIN ya Siri (Tarakimu 4)</label>
           <div className="relative">
             <input
               id="pin"
               name="pin"
               type={showPin ? "text" : "password"}
               inputMode="numeric"
-              pattern="[0-9]{4,6}"
-              maxLength={6}
+              pattern="[0-9]{4}"
+              maxLength={4}
               required
               autoComplete="new-password"
               placeholder="••••"
@@ -73,8 +73,8 @@ export default function RegisterPage() {
             name="confirm_pin"
             type={showPin ? "text" : "password"}
             inputMode="numeric"
-            pattern="[0-9]{4,6}"
-            maxLength={6}
+            pattern="[0-9]{4}"
+            maxLength={4}
             required
             autoComplete="new-password"
             placeholder="••••"

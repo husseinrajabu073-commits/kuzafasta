@@ -69,7 +69,7 @@ export async function changePinAction(_prev: ActionState, formData: FormData): P
   const confirmPin = String(formData.get("confirm_pin") ?? "").trim();
 
   if (!isValidPin(newPin)) {
-    return { error: "PIN mpya lazima iwe tarakimu 4 hadi 6 (namba pekee)." };
+    return { error: "PIN mpya lazima iwe tarakimu 4 (namba pekee)." };
   }
   if (newPin !== confirmPin) {
     return { error: "PIN mpya hazifanani. Hakikisha umezirudia kwa usahihi." };
