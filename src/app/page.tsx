@@ -370,6 +370,8 @@ export default function Home() {
                 <li><a href="#bei" className="hover:text-emerald-700">Bei</a></li>
                 <li><a href="#maswali" className="hover:text-emerald-700">Maswali</a></li>
                 <li><Link href="/login" className="hover:text-emerald-700">Ingia</Link></li>
+                <li><Link href="/privacy" className="hover:text-emerald-700">Sera ya Faragha</Link></li>
+                <li><Link href="/terms" className="hover:text-emerald-700">Masharti ya Matumizi</Link></li>
               </ul>
             </div>
             <div>
