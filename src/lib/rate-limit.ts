@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/utils/supabase/admin";
 
-type ThrottleEntry = { attempts: number; lockedUntil: number };
+type ThrottleEntry = { attempts: number; lockedUntil: number; updatedAt: number };
 const memoryThrottle = new Map<string, ThrottleEntry>();
 
 export async function getRequestIp(): Promise<string> {
@@ -31,7 +31,11 @@ export async function isThrottled(key: string): Promise<{ blocked: boolean; wait
     if (data?.locked_until) {
       const lockedUntil = new Date(data.locked_until).getTime();
       if (lockedUntil > now) {
-        memoryThrottle.set(key, { attempts: Number(data.attempts ?? 0), lockedUntil });
+        memoryThrottle.set(key, {
+          attempts: Number(data.attempts ?? 0),
+          lockedUntil,
+          updatedAt: now,
+        });
         return {
           blocked: true,
           waitMins: Math.max(1, Math.ceil((lockedUntil - now) / 60_000)),
@@ -47,12 +51,15 @@ export async function recordThrottleHit(
   key: string,
   maxAttempts: number,
   lockMs: number,
+  windowMs = 30 * 60_000,
 ): Promise<number> {
   const now = Date.now();
   const db = createAdminClient();
 
-  let prevAttempts = memoryThrottle.get(key)?.attempts ?? 0;
-  let prevLockedUntil = memoryThrottle.get(key)?.lockedUntil ?? 0;
+  const mem = memoryThrottle.get(key);
+  const memExpired = mem && mem.updatedAt > 0 && now - mem.updatedAt > windowMs;
+  let prevAttempts = mem && !memExpired ? mem.attempts : 0;
+  let prevLockedUntil = mem?.lockedUntil ?? 0;
 
   if (db) {
     const { data } = await db
@@ -62,7 +69,7 @@ export async function recordThrottleHit(
       .maybeSingle();
     if (data) {
       const updatedMs = data.updated_at ? new Date(data.updated_at).getTime() : 0;
-      const expiredWindow = updatedMs > 0 && now - updatedMs > 30 * 60_000;
+      const expiredWindow = updatedMs > 0 && now - updatedMs > windowMs;
       prevAttempts = expiredWindow ? 0 : Number(data.attempts ?? 0);
       prevLockedUntil = data.locked_until ? new Date(data.locked_until).getTime() : 0;
     }
@@ -72,7 +79,7 @@ export async function recordThrottleHit(
   const attempts = base + 1;
   const lockedUntil = attempts >= maxAttempts ? now + lockMs : 0;
 
-  memoryThrottle.set(key, { attempts, lockedUntil });
+  memoryThrottle.set(key, { attempts, lockedUntil, updatedAt: now });
 
   if (db) {
     await db.from("admin_login_guard").upsert({

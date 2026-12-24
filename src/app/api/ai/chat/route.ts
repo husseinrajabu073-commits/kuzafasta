@@ -5,6 +5,7 @@ import {
   tryLocalAiResponse,
   type ChatMessage,
 } from "@/lib/local-ai";
+import { getRequestIp, isThrottled, recordThrottleHit } from "@/lib/rate-limit";
 
 const MODEL_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
@@ -25,6 +26,16 @@ type GeminiContent = {
 };
 
 export async function POST(request: NextRequest) {
+  const ip = await getRequestIp();
+  const aiKey = `ai_chat:ip:${ip}`;
+  const throttle = await isThrottled(aiKey);
+  if (throttle.blocked) {
+    return NextResponse.json(
+      { error: `Umetuma maombi mengi kwa haraka. Subiri dakika ${throttle.waitMins} kisha jaribu tena.` },
+      { status: 429 },
+    );
+  }
+
   let body: { messages?: ChatMessage[] };
   try {
     body = await request.json();
@@ -39,6 +50,14 @@ export async function POST(request: NextRequest) {
 
   if (history.length === 0) {
     return NextResponse.json({ error: "Andika ujumbe kwanza." }, { status: 400 });
+  }
+
+  const lockUntil = await recordThrottleHit(aiKey, 20, 2 * 60_000, 60_000);
+  if (lockUntil > Date.now()) {
+    return NextResponse.json(
+      { error: "Umetuma maombi mengi kwa haraka. Subiri dakika 2 kisha jaribu tena." },
+      { status: 429 },
+    );
   }
 
   const lastUserText = history[history.length - 1]?.text ?? "";

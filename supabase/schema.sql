@@ -137,8 +137,6 @@ grant update (full_name, phone) on public.profiles to authenticated;
 
 revoke all on public.services from anon, authenticated;
 grant select on public.services to anon, authenticated;
-grant insert, update, delete on public.services to authenticated;
-grant usage, select on sequence public.services_id_seq to authenticated;
 
 revoke all on public.orders from anon, authenticated;
 grant select on public.orders to authenticated;
