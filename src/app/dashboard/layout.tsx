@@ -8,6 +8,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard/new-order", label: "Oda Mpya", icon: "new" },
   { href: "/dashboard/orders", label: "Historia ya Oda", icon: "orders" },
   { href: "/dashboard/add-funds", label: "Weka Salio", icon: "funds" },
+  { href: "/dashboard/api", label: "API ya Wauzaji", icon: "api" },
   { href: "/dashboard/profile", label: "Wasifu Wangu", icon: "profile" },
   { href: "#kuzafasta-ai", label: "Msaada (Kuzafasta AI)", icon: "support", action: "open-ai" },
 ];

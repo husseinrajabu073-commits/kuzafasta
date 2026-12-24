@@ -19,18 +19,12 @@ export function isValidHttpUrl(value: string) {
   }
 }
 
-export async function submitOrder(
-  supabase: SupabaseClient,
+export async function placeOrderForUserId(
+  userId: string,
   input: { serviceId: number; link: string; quantity: number },
+  legacyUserSupabase?: SupabaseClient,
 ): Promise<{ order?: Order; discountPct?: number; savedTzs?: number; error?: string }> {
   const { serviceId, link, quantity } = input;
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { error: "Hujaingia kwenye akaunti." };
-  }
 
   const admin = createAdminClient();
   if (!admin) {
@@ -73,7 +67,7 @@ export async function submitOrder(
   }
 
   let { data: order, error: rpcError } = await admin.rpc("place_order", {
-    p_user_id: user.id,
+    p_user_id: userId,
     p_service_id: serviceId,
     p_link: link,
     p_quantity: quantity,
@@ -81,14 +75,18 @@ export async function submitOrder(
   });
 
   // Fallback ya muda mfupi kabla ya kuendesha SQL mpya kwenye Supabase
-  if (rpcError && rpcError.message.toLowerCase().includes("could not find the function")) {
+  if (
+    legacyUserSupabase &&
+    rpcError &&
+    rpcError.message.toLowerCase().includes("could not find the function")
+  ) {
     const legacyArgs: Record<string, unknown> = {
       p_service_id: serviceId,
       p_link: link,
       p_quantity: quantity,
     };
     if (discountPct > 0) legacyArgs.p_discount_pct = discountPct;
-    const legacy = await supabase.rpc("place_order", legacyArgs);
+    const legacy = await legacyUserSupabase.rpc("place_order", legacyArgs);
     order = legacy.data;
     rpcError = legacy.error;
   }
@@ -135,4 +133,18 @@ export async function submitOrder(
   }
 
   return { order: placed, discountPct, savedTzs };
+}
+
+export async function submitOrder(
+  supabase: SupabaseClient,
+  input: { serviceId: number; link: string; quantity: number },
+): Promise<{ order?: Order; discountPct?: number; savedTzs?: number; error?: string }> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { error: "Hujaingia kwenye akaunti." };
+  }
+
+  return placeOrderForUserId(user.id, input, supabase);
 }
