@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -50,10 +49,6 @@ export default function AdminLoginPage() {
           </button>
         </form>
       </div>
-
-      <Link href="/" className="mt-8 text-sm font-medium text-slate-600 hover:text-emerald-700">
-        ← Rudi Ukurasa wa Mwanzo
-      </Link>
     </div>
   );
 }
