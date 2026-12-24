@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireProfile } from "@/lib/auth";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { PageSkeleton } from "@/components/skeleton";
 import { ProfileForm } from "./profile-form";
 
@@ -10,7 +11,7 @@ export default function ProfilePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-slate-950">Wasifu Wangu</h1>
-        <p className="mt-1 text-sm text-slate-600">Sasisha picha yako, jina na namba ya simu.</p>
+        <p className="mt-1 text-sm text-slate-600">Sasisha picha, username, namba ya simu, PIN au futa akaunti yako.</p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
         <ProfileLoader />
@@ -21,5 +22,11 @@ export default function ProfilePage() {
 
 async function ProfileLoader() {
   const profile = await requireProfile();
-  return <ProfileForm profile={profile} />;
+  let hasPin = false;
+  const admin = createAdminClient();
+  if (admin) {
+    const { data } = await admin.auth.admin.getUserById(profile.id);
+    hasPin = Boolean(data.user?.app_metadata?.pin_hash);
+  }
+  return <ProfileForm profile={profile} hasPin={hasPin} />;
 }

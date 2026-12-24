@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearAdminSession, getAdminDb } from "@/lib/admin-auth";
+import { hashPin, isValidPin } from "@/lib/pin";
 import {
   savePricingConfig,
   syncServiceMarginBaseline,
@@ -29,6 +30,29 @@ export async function adjustBalanceAction(_prev: ActionState, formData: FormData
   if (error) return { error: error.message };
   refresh();
   return { ok: true, message: "Salio limesasishwa." };
+}
+
+export async function adminSetUserPinAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const db = await getAdminDb();
+  const userId = String(formData.get("user_id") ?? "").trim();
+  const pin = String(formData.get("pin") ?? "").trim();
+  if (!userId) return { error: "Mtumiaji hapatikani." };
+  if (!isValidPin(pin)) return { error: "PIN lazima iwe tarakimu 4 hadi 6." };
+
+  const { data: authData, error: fetchErr } = await db.auth.admin.getUserById(userId);
+  if (fetchErr || !authData.user) return { error: "Mtumiaji hapatikani kwenye Auth." };
+
+  const appMeta = (authData.user.app_metadata ?? {}) as Record<string, unknown>;
+  const { error } = await db.auth.admin.updateUserById(userId, {
+    app_metadata: {
+      ...appMeta,
+      pin_hash: hashPin(pin),
+    },
+  });
+  if (error) return { error: error.message };
+
+  refresh();
+  return { ok: true, message: "PIN mpya imewekwa." };
 }
 
 export async function reviewDepositAction(formData: FormData) {
