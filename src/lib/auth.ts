@@ -18,14 +18,21 @@ export async function requireProfile(): Promise<Profile> {
     .eq("id", user.id)
     .single();
 
-  const avatarUrl = (user.user_metadata?.avatar_url as string) ?? null;
+  const avatarUrl =
+    (user.user_metadata?.avatar_url as string) ??
+    (user.user_metadata?.picture as string) ??
+    null;
+  const metaName =
+    (user.user_metadata?.full_name as string) ??
+    (user.user_metadata?.name as string) ??
+    null;
 
   if (!profile) {
     // Profile haijatengenezwa (schema.sql bado haijaendeshwa?)
     return {
       id: user.id,
       email: user.email ?? null,
-      full_name: (user.user_metadata?.full_name as string) ?? null,
+      full_name: metaName,
       phone: null,
       avatar_url: avatarUrl,
       role: "user",
@@ -33,5 +40,10 @@ export async function requireProfile(): Promise<Profile> {
       created_at: user.created_at,
     };
   }
-  return { ...(profile as Profile), avatar_url: avatarUrl };
+  const typed = profile as Profile;
+  return {
+    ...typed,
+    full_name: typed.full_name || metaName,
+    avatar_url: avatarUrl,
+  };
 }

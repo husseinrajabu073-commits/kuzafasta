@@ -42,7 +42,12 @@ async function UsersTable() {
           <tbody className="divide-y divide-slate-200/70">
             {users.map((u) => (
               <tr key={u.id} className="align-top hover:bg-white/40">
-                <td className="px-4 py-3 font-semibold text-slate-950">{u.full_name ?? "-"}</td>
+                <td className="px-4 py-3 font-semibold text-slate-950">
+                  <div>{u.full_name ?? "-"}</div>
+                  {u.email && !u.email.endsWith("@users.kuzafasta.local") && (
+                    <div className="text-xs font-normal text-slate-500">{u.email}</div>
+                  )}
+                </td>
                 <td className="px-4 py-3 font-medium text-slate-700">{u.phone || "-"}</td>
                 <td className="px-4 py-3 font-bold text-emerald-700">{formatTZS(u.balance)}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">{formatDate(u.created_at)}</td>

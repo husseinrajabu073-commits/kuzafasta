@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { loginAction } from "../actions";
 import { FormMessage } from "@/components/form-message";
+import { GoogleAuthButton } from "@/components/google-auth-button";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, null);
@@ -13,9 +14,19 @@ export default function LoginPage() {
   return (
     <div className="neu p-6 sm:p-8">
       <h1 className="text-2xl font-extrabold text-slate-950">Karibu tena 👋</h1>
-      <p className="mt-1 text-sm text-slate-600">Ingia kwa username au namba ya simu pamoja na PIN yako.</p>
+      <p className="mt-1 text-sm text-slate-600">Chagua kuendelea na Google kwa haraka, au ingia kwa username/simu na PIN.</p>
 
-      <form action={action} className="mt-6 space-y-4">
+      <div className="mt-5">
+        <GoogleAuthButton />
+      </div>
+
+      <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <span className="h-px flex-1 bg-slate-200" />
+        <span>au ingia kwa PIN</span>
+        <span className="h-px flex-1 bg-slate-200" />
+      </div>
+
+      <form action={action} className="space-y-4">
         <div>
           <label className="label" htmlFor="identifier">Username au Namba ya Simu</label>
           <input

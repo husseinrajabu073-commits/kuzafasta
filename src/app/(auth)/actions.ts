@@ -106,8 +106,16 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
 
   const { data: authData } = await admin.auth.admin.getUserById(profile.id);
   const storedHash = authData.user?.app_metadata?.pin_hash as string | undefined;
+  const providers = Array.isArray(authData.user?.app_metadata?.providers)
+    ? (authData.user?.app_metadata?.providers as string[])
+    : [];
 
   if (!storedHash) {
+    if (providers.includes("google") || authData.user?.app_metadata?.provider === "google") {
+      return {
+        error: "Akaunti hii ilisajiliwa kwa Google. Tumia kitufe cha 'Endelea na Google' hapo juu, au weka PIN ndani ya Wasifu Wangu.",
+      };
+    }
     return {
       error: "Akaunti hii ya zamani bado haijawekewa PIN. Wasiliana na Admin au fungua akaunti mpya.",
     };
