@@ -4,7 +4,6 @@ import { PageSkeleton } from "@/components/skeleton";
 import { OrdersTable } from "@/components/orders-table";
 import { ORDER_STATUSES } from "@/lib/constants";
 import { updateOrderStatusAction } from "@/app/admin/actions";
-import { SyncOrdersButton } from "./sync-orders-button";
 import type { Order } from "@/lib/types";
 
 export const metadata = { title: "Oda Zote" };
@@ -12,14 +11,11 @@ export const metadata = { title: "Oda Zote" };
 export default function AdminOrdersPage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-950">Oda Zote</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Badilisha status ya oda. Ukichagua <b>Imeghairiwa</b>, pesa yote inarudishwa. Ukichagua <b>Sehemu</b> na kuweka &quot;zilizobaki&quot;, kiasi kilichobaki kinarudishwa.
-          </p>
-        </div>
-        <SyncOrdersButton />
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-950">Oda Zote</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Status husasishwa kiotomatiki. Ukichagua <b>Imeghairiwa</b>, pesa yote inarudishwa. Ukichagua <b>Sehemu</b> na kuweka &quot;zilizobaki&quot;, kiasi kilichobaki kinarudishwa.
+        </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
         <AllOrders />
