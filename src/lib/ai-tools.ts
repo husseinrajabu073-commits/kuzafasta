@@ -21,7 +21,7 @@ export const AI_TOOL_DECLARATIONS = [
         platform: {
           type: "STRING",
           description:
-            "Hiari: instagram, tiktok, youtube, facebook, x, au telegram",
+            "Hiari: instagram, tiktok, youtube, facebook, x, telegram, au website",
         },
       },
     },

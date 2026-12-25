@@ -31,10 +31,14 @@ const PLATFORM_KEYWORDS: { platform: string; label: string; keys: string[] }[] =
   { platform: "facebook", label: "Facebook", keys: ["facebook", "fb"] },
   { platform: "x", label: "X (Twitter)", keys: ["twitter", "tweet", " x "] },
   { platform: "telegram", label: "Telegram", keys: ["telegram", "tg", "channel"] },
+  { platform: "website", label: "Website Traffic", keys: ["website", "tovuti", "traffic", "visitor", "visitors"] },
 ];
 
 const SERVICE_TYPE_KEYWORDS: { type: string; keys: string[] }[] = [
   { type: "watch", keys: ["watch time", "watchtime", "whatchtime", "watch hour", "masaa", "monetiz"] },
+  { type: "traffic", keys: ["website traffic", "traffic", "visitor", "visitors", "wageni"] },
+  { type: "visit", keys: ["profile visit", "profile view", "visits", "impressions", "reach"] },
+  { type: "story", keys: ["story", "stories", "story view"] },
   { type: "subscriber", keys: ["subscriber", "subscribers", "subs"] },
   { type: "member", keys: ["member", "members", "wanachama"] },
   { type: "comment", keys: ["comment", "comments", "maoni"] },

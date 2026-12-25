@@ -20,6 +20,7 @@ export function PlatformIcon({
       {platform === "facebook" && <FacebookSvg />}
       {platform === "x" && <XSvg />}
       {platform === "telegram" && <TelegramSvg />}
+      {platform === "website" && <WebsiteSvg />}
     </span>
   );
 }
@@ -104,6 +105,17 @@ function TelegramSvg() {
         d="M34.8 14.5 11.9 23.3c-1.5.6-1.5 1.5-.3 1.9l5.9 1.8 13.6-8.6c.6-.4 1.2-.2.7.2l-11 9.9-.4 6c.6 0 .9-.3 1.2-.6l3-2.9 6.2 4.6c1.1.6 2 .3 2.2-1l4-18.9c.4-1.6-.6-2.3-2.2-1.2Z"
         fill="#ffffff"
       />
+    </svg>
+  );
+}
+
+function WebsiteSvg() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-full w-full" aria-label="Website Traffic">
+      <rect width="48" height="48" fill="#059669" />
+      <circle cx="24" cy="24" r="13" fill="none" stroke="#ffffff" strokeWidth="2.6" />
+      <ellipse cx="24" cy="24" rx="6.2" ry="13" fill="none" stroke="#ffffff" strokeWidth="2.4" />
+      <path d="M11.8 20h24.4M11.8 28h24.4" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   );
 }

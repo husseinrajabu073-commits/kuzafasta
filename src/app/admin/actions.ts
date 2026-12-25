@@ -13,7 +13,7 @@ import {
 import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
 import type { ActionState } from "@/lib/types";
 
-const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook", "x", "telegram"];
+const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook", "x", "telegram", "website"];
 
 export async function adminLogoutAction() {
   await clearAdminSession();

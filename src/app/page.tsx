@@ -29,6 +29,10 @@ const DEFAULT_PRICING: PricingItem[] = [
   { id: 16, platform: "x", name: "X (Twitter) Views", rate_per_1000: 250, min_quantity: 100 },
   { id: 17, platform: "telegram", name: "Telegram Channel Members", rate_per_1000: 3500, min_quantity: 10 },
   { id: 18, platform: "telegram", name: "Telegram Post Views", rate_per_1000: 150, min_quantity: 10 },
+  { id: 20, platform: "instagram", name: "Instagram Profile Visits + Reach + Impressions", rate_per_1000: 500, min_quantity: 10 },
+  { id: 21, platform: "facebook", name: "Facebook Story Views", rate_per_1000: 1800, min_quantity: 100 },
+  { id: 22, platform: "tiktok", name: "TikTok Story Views + Likes", rate_per_1000: 2200, min_quantity: 10 },
+  { id: 23, platform: "website", name: "Website Traffic Visitors (Direct)", rate_per_1000: 900, min_quantity: 100 },
 ];
 
 export default function Home() {

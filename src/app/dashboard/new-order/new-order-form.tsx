@@ -120,7 +120,7 @@ export function NewOrderForm({
         {/* Platform */}
         <div>
           <label className="label">{isEn ? "1. Select Platform" : "1. Chagua Mtandao"}</label>
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
             {available.map((p) => (
               <button
                 type="button"
@@ -170,20 +170,32 @@ export function NewOrderForm({
 
         {/* Link */}
         <div>
-          <label className="label" htmlFor="link">{isEn ? "3. Link (Profile / Post / Video)" : "3. Link (Profile / Post / Video)"}</label>
+          <label className="label" htmlFor="link">
+            {platform === "website"
+              ? isEn
+                ? "3. Website URL"
+                : "3. Link ya Tovuti (Website URL)"
+              : isEn
+                ? "3. Link (Profile / Post / Video)"
+                : "3. Link (Profile / Post / Video)"}
+          </label>
           <input
             id="link"
             type="url"
             required
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="https://www.instagram.com/username"
+            placeholder={platform === "website" ? "https://www.tovutiyako.com" : "https://www.instagram.com/username"}
             className="input"
           />
           <p className="mt-1.5 text-xs text-slate-500">
-            {isEn
-              ? "Make sure your account is Public. We never ask for your password."
-              : "Hakikisha akaunti iko Public. Hatuhitaji password yako."}
+            {platform === "website"
+              ? isEn
+                ? "Enter the full website URL (https://...) where you want visitors sent."
+                : "Weka link kamili ya tovuti yako (https://...) unakotaka wageni watumwe."
+              : isEn
+                ? "Make sure your account is Public. We never ask for your password."
+                : "Hakikisha akaunti iko Public. Hatuhitaji password yako."}
           </p>
         </div>
 

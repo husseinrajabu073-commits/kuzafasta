@@ -5,6 +5,7 @@ import {
   ThumbsUp,
   AtSign,
   Send,
+  Globe,
   type LucideIcon,
 } from "lucide-react";
 
@@ -14,7 +15,8 @@ export type PlatformId =
   | "youtube"
   | "facebook"
   | "x"
-  | "telegram";
+  | "telegram"
+  | "website";
 
 export const PLATFORMS: {
   id: PlatformId;
@@ -23,12 +25,13 @@ export const PLATFORMS: {
   color: string; // tailwind gradient classes
   tagline: string;
 }[] = [
-  { id: "instagram", name: "Instagram", icon: Camera, color: "from-pink-500 to-orange-400", tagline: "Followers, Likes, Views, Comments" },
-  { id: "tiktok", name: "TikTok", icon: Music2, color: "from-cyan-400 to-fuchsia-500", tagline: "Followers, Likes, Views" },
+  { id: "instagram", name: "Instagram", icon: Camera, color: "from-pink-500 to-orange-400", tagline: "Followers, Likes, Views, Profile Visits" },
+  { id: "tiktok", name: "TikTok", icon: Music2, color: "from-cyan-400 to-fuchsia-500", tagline: "Followers, Likes, Views, Story Views" },
   { id: "youtube", name: "YouTube", icon: PlayCircle, color: "from-red-500 to-red-700", tagline: "Subscribers, Views, Likes" },
-  { id: "facebook", name: "Facebook", icon: ThumbsUp, color: "from-blue-500 to-blue-700", tagline: "Page Likes, Post Likes, Views" },
+  { id: "facebook", name: "Facebook", icon: ThumbsUp, color: "from-blue-500 to-blue-700", tagline: "Page Likes, Post Likes, Story & Video Views" },
   { id: "x", name: "X (Twitter)", icon: AtSign, color: "from-slate-300 to-slate-500", tagline: "Followers, Likes, Views" },
   { id: "telegram", name: "Telegram", icon: Send, color: "from-sky-400 to-sky-600", tagline: "Members, Post Views" },
+  { id: "website", name: "Website Traffic", icon: Globe, color: "from-emerald-500 to-teal-700", tagline: "Website Visitors & Direct Traffic" },
 ];
 
 export function getPlatform(id: string) {

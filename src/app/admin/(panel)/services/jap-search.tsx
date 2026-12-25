@@ -18,6 +18,7 @@ type JapItem = {
 
 function guessPlatform(text: string) {
   const s = text.toLowerCase();
+  if (s.includes("website") || s.includes("traffic")) return "website";
   if (s.includes("tiktok")) return "tiktok";
   if (s.includes("youtube")) return "youtube";
   if (s.includes("facebook")) return "facebook";

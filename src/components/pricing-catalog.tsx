@@ -20,6 +20,8 @@ export type PricingItem = {
 function inferUnit(name: string, hoursLabel: string, qtyLabel: string) {
   const n = name.toLowerCase();
   if (n.includes("watch time")) return hoursLabel;
+  if (n.includes("visitor") || n.includes("traffic")) return "Visitors";
+  if (n.includes("profile visit")) return "Visits";
   if (n.includes("subscriber")) return "Subscribers";
   if (n.includes("member")) return "Members";
   if (n.includes("comment")) return "Comments";

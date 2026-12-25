@@ -236,7 +236,7 @@ export function HomeClient({ pricingSlot }: { pricingSlot: React.ReactNode }) {
         {/* Platforms */}
         <section id="huduma" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-14">
           <SectionTitle eyebrow={t.sections.platformsEyebrow} />
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {PLATFORMS.map((p) => (
               <div key={p.id} className="neu group p-5 transition hover:-translate-y-1">
                 <div className="mb-4 flex items-center justify-between">
