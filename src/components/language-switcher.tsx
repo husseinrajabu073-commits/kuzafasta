@@ -46,14 +46,14 @@ export function LanguageSwitcher({
         className={cn(
           "inline-flex items-center gap-1.5 rounded-xl text-sm font-medium text-slate-600 transition hover:bg-white/60 hover:text-slate-950",
           compact
-            ? "neu-sm !rounded-full px-2.5 py-1.5 text-xs font-bold"
+            ? "neu-sm !rounded-full px-2 py-1 text-[11px] font-bold sm:px-2.5 sm:py-1.5 sm:text-xs"
             : fullWidth
               ? "w-full justify-between px-3.5 py-2.5"
               : "px-3.5 py-2",
         )}
       >
-        <span className="inline-flex items-center gap-2">
-          <Globe className="h-4 w-4 shrink-0 text-emerald-600" />
+        <span className="inline-flex items-center gap-1 sm:gap-2">
+          <Globe className="h-3.5 w-3.5 shrink-0 text-emerald-600 sm:h-4 sm:w-4" />
           <span>{compact ? current.short : current.label}</span>
         </span>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />

@@ -32,10 +32,10 @@ export function HomeClient({ pricingSlot }: { pricingSlot: React.ReactNode }) {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-[#eef2f6] text-slate-900">
+    <div className="min-h-screen overflow-x-clip bg-[#eef2f6] text-slate-900">
       {/* Floating Neumorphic Navbar */}
-      <header className="sticky top-3 z-40 px-4">
-        <nav className="neu mx-auto flex max-w-6xl items-center justify-between !rounded-2xl px-4 py-3 sm:px-6">
+      <header className="sticky top-3 z-40 px-2.5 sm:px-4">
+        <nav className="neu mx-auto flex max-w-6xl items-center justify-between gap-2 !rounded-2xl px-3 py-2.5 sm:px-6 sm:py-3">
           <Logo />
 
           <div className="hidden items-center gap-2 md:flex">
@@ -72,14 +72,14 @@ export function HomeClient({ pricingSlot }: { pricingSlot: React.ReactNode }) {
             <LanguageSwitcher />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div className="md:hidden">
               <LanguageSwitcher compact />
             </div>
-            <Link href="/login" className="btn-ghost !px-4 !py-2 !text-xs sm:!text-sm">
+            <Link href="/login" className="btn-ghost whitespace-nowrap !px-2.5 !py-1.5 !text-[11px] sm:!px-4 sm:!py-2 sm:!text-sm">
               {t.nav.login}
             </Link>
-            <Link href="/register" className="btn-primary !px-4 !py-2 !text-xs sm:!text-sm">
+            <Link href="/register" className="btn-primary whitespace-nowrap !px-3 !py-1.5 !text-[11px] sm:!px-4 sm:!py-2 sm:!text-sm">
               {t.nav.register}
             </Link>
           </div>
