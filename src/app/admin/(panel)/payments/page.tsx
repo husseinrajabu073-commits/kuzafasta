@@ -1,7 +1,15 @@
 import { Suspense } from "react";
 import { Check, X, RefreshCw, AlertTriangle } from "lucide-react";
 import { getAdminDb } from "@/lib/admin-auth";
+import {
+  cleanPostgrestToken,
+  expandSearchTerms,
+  isUuidLike,
+  matchesAdminQuery,
+} from "@/lib/admin-search";
 import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
+import { AdminSearchBar } from "@/components/admin-search-bar";
+import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { TxStatusBadge } from "@/components/status-badge";
 import { PAYMENT_METHODS } from "@/lib/constants";
@@ -11,7 +19,15 @@ import type { Transaction } from "@/lib/types";
 
 export const metadata = { title: "Malipo" };
 
-export default function PaymentsPage() {
+type AdminDepositRow = Transaction & {
+  profiles: { email: string | null; full_name: string | null; phone: string | null } | null;
+};
+
+export default function PaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   return (
     <div className="space-y-6">
       <div>
@@ -21,13 +37,19 @@ export default function PaymentsPage() {
         </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
-        <Deposits />
+        <Deposits searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Deposits() {
+async function Deposits({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const sp = await searchParams;
+  const q = (sp?.q ?? "").trim();
   const supabase = await getAdminDb();
   const syncRes = await syncPendingGatewayDeposits(undefined, 8_000).catch(() => ({
     checked: 0,
@@ -38,12 +60,12 @@ async function Deposits() {
 
   const { data } = await supabase
     .from("transactions")
-    .select("*, profiles(email, full_name)")
+    .select("*, profiles(email, full_name, phone)")
     .eq("type", "deposit")
     .order("status", { ascending: false }) // pending kwanza
     .order("created_at", { ascending: false })
-    .limit(300);
-  const txs = (data ?? []) as (Transaction & { profiles: { email: string | null; full_name: string | null } | null })[];
+    .limit(500);
+  let txs = (data ?? []) as AdminDepositRow[];
 
   const pendingGateway = txs.filter(
     (t) => t.status === "pending" && (t.method === "pressopay" || t.method === "harakapay"),
@@ -52,10 +74,69 @@ async function Deposits() {
     (t) => new Date(t.created_at).getTime() <= twoMinsAgo,
   );
 
-  if (txs.length === 0) return <div className="card py-12 text-center text-sm text-slate-500">Hakuna malipo bado.</div>;
+  if (q) {
+    const seen = new Set(txs.map((t) => t.id));
+    const profClauses: string[] = [];
+    const txClauses: string[] = [];
+
+    for (const term of expandSearchTerms(q)) {
+      const safe = cleanPostgrestToken(term);
+      if (!safe) continue;
+      profClauses.push(`full_name.ilike.%${safe}%`, `phone.ilike.%${safe}%`, `email.ilike.%${safe}%`);
+      txClauses.push(`reference.ilike.%${safe}%`, `phone.ilike.%${safe}%`);
+      if (/^\d+$/.test(safe)) txClauses.push(`id.eq.${safe}`);
+      if (isUuidLike(safe)) txClauses.push(`user_id.eq.${safe}`);
+    }
+
+    if (profClauses.length > 0) {
+      const { data: matchedProfiles } = await supabase
+        .from("profiles")
+        .select("id")
+        .or(profClauses.join(","))
+        .limit(50);
+      const pids = (matchedProfiles ?? []).map((p) => p.id);
+      if (pids.length > 0) txClauses.push(`user_id.in.(${pids.join(",")})`);
+    }
+
+    if (txClauses.length > 0) {
+      const { data: extra } = await supabase
+        .from("transactions")
+        .select("*, profiles(email, full_name, phone)")
+        .eq("type", "deposit")
+        .or(txClauses.join(","))
+        .order("created_at", { ascending: false })
+        .limit(200);
+      for (const row of (extra ?? []) as AdminDepositRow[]) {
+        if (!seen.has(row.id)) {
+          seen.add(row.id);
+          txs.push(row);
+        }
+      }
+    }
+
+    txs = txs.filter((t) =>
+      matchesAdminQuery(q, [
+        t.id,
+        t.reference,
+        t.phone,
+        t.user_id,
+        t.method,
+        t.profiles?.full_name,
+        t.profiles?.phone,
+        t.profiles?.email,
+      ]),
+    );
+  }
 
   return (
     <div className="space-y-4">
+      <AdminSearchBar
+        initialQuery={q}
+        resultCount={txs.length}
+        placeholderSw="Tafuta malipo kwa jina, namba ya simu, Transaction ID au ID..."
+        placeholderEn="Search payment by name, phone, Transaction ID, or ID..."
+      />
+
       {(pendingGateway.length > 0 || stuckGateway.length > 0) && (
         <div
           className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${
@@ -88,7 +169,19 @@ async function Deposits() {
         </div>
       )}
 
-      <div className="card overflow-hidden !p-0">
+      {txs.length === 0 ? (
+        <div className="card py-12 text-center text-sm text-slate-500">
+          {q ? (
+            <Bi
+              sw={`Hakuna malipo yanayolingana na "${q}".`}
+              en={`No payments matching "${q}".`}
+            />
+          ) : (
+            <Bi sw="Hakuna malipo bado." en="No payments yet." />
+          )}
+        </div>
+      ) : (
+        <div className="card overflow-hidden !p-0">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
@@ -157,6 +250,7 @@ async function Deposits() {
         </table>
       </div>
       </div>
+      )}
     </div>
   );
 }

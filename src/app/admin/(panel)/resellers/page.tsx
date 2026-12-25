@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Code2, ClipboardList, KeyRound, ShoppingBag, Trash2, Wallet } from "lucide-react";
 import { getAdminDb } from "@/lib/admin-auth";
+import { matchesAdminQuery } from "@/lib/admin-search";
 import { revokeResellerApiKeyAction } from "@/app/admin/actions";
 import { listResellersWithKeys } from "@/lib/api-keys";
+import { AdminSearchBar } from "@/components/admin-search-bar";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { PlatformIcon } from "@/components/platform-icon";
@@ -20,7 +22,11 @@ import { ResellerSettingsForm } from "./reseller-settings-form";
 
 export const metadata = { title: "Reseller API" };
 
-export default function AdminResellersPage() {
+export default function AdminResellersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   return (
     <div className="space-y-6">
       <div>
@@ -35,13 +41,19 @@ export default function AdminResellersPage() {
         </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
-        <ResellersLoader />
+        <ResellersLoader searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function ResellersLoader() {
+async function ResellersLoader({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const sp = await searchParams;
+  const q = (sp?.q ?? "").trim();
   const db = await getAdminDb();
 
   const [resellerKeys, , config, japMap, { data: activeServices }] = await Promise.all([
@@ -117,10 +129,37 @@ async function ResellersLoader() {
     .sort((a, b) => b.totalSpend - a.totalSpend || b.balance - a.balance);
 
   const totalResellerBalance = resellers.reduce((s, r) => s + r.balance, 0);
+  const filteredResellers = q
+    ? resellers.filter((r) =>
+        matchesAdminQuery(q, [r.userId, r.fullName, r.phone, r.email, r.maskedKey]),
+      )
+    : resellers;
+  const filteredOrders = q
+    ? resellerOrders.filter((o) => {
+        const prof = profileMap.get(o.user_id);
+        return matchesAdminQuery(q, [
+          o.id,
+          o.provider_order_id,
+          o.user_id,
+          o.service_name,
+          o.link,
+          prof?.full_name,
+          prof?.phone,
+          prof?.email,
+        ]);
+      })
+    : resellerOrders;
   const services = (activeServices ?? []) as Service[];
 
   return (
     <div className="space-y-8">
+      <AdminSearchBar
+        initialQuery={q}
+        resultCount={filteredResellers.length}
+        placeholderSw="Tafuta reseller kwa jina, namba ya simu, email au ID..."
+        placeholderEn="Search reseller by name, phone number, email, or ID..."
+      />
+
       {/* 1. Kadi za Muhtasari */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
@@ -193,16 +232,23 @@ async function ResellersLoader() {
             <Bi sw="Wauzaji Wenye API Key" en="Registered API Resellers" />
           </h2>
           <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-800">
-            {formatNumber(resellers.length)}
+            {formatNumber(filteredResellers.length)}
           </span>
         </div>
 
-        {resellers.length === 0 ? (
+        {filteredResellers.length === 0 ? (
           <div className="card py-10 text-center text-sm text-slate-500">
-            <Bi
-              sw="Bado hakuna mtumiaji aliyetengeneza Reseller API Key. Watumiaji wanaweza kutengeneza key kupitia Dashibodi → Reseller API."
-              en="No users have generated a Reseller API key yet. Users can generate keys via Dashboard → Reseller API."
-            />
+            {q ? (
+              <Bi
+                sw={`Hakuna reseller anayelingana na "${q}".`}
+                en={`No reseller matching "${q}".`}
+              />
+            ) : (
+              <Bi
+                sw="Bado hakuna mtumiaji aliyetengeneza Reseller API Key. Watumiaji wanaweza kutengeneza key kupitia Dashibodi → Reseller API."
+                en="No users have generated a Reseller API key yet. Users can generate keys via Dashboard → Reseller API."
+              />
+            )}
           </div>
         ) : (
           <div className="card overflow-hidden !p-0">
@@ -218,7 +264,7 @@ async function ResellersLoader() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
-                  {resellers.map((r) => (
+                  {filteredResellers.map((r) => (
                     <tr key={r.userId} className="align-middle hover:bg-white/40">
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-950">{r.fullName}</div>
@@ -266,7 +312,7 @@ async function ResellersLoader() {
       </div>
 
       {/* 4. Oda za Hivi Karibuni za Resellers */}
-      {resellerOrders.length > 0 && (
+      {filteredOrders.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-bold text-slate-950">
             <Bi sw="Oda za Hivi Karibuni za Resellers" en="Recent Reseller Orders" />
@@ -286,7 +332,7 @@ async function ResellersLoader() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
-                  {resellerOrders.slice(0, 20).map((o) => {
+                  {filteredOrders.slice(0, 20).map((o) => {
                     const prof = profileMap.get(o.user_id);
                     return (
                       <tr key={o.id} className="hover:bg-white/40">

@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { Banknote, Check, X } from "lucide-react";
 import { getAdminDb } from "@/lib/admin-auth";
+import { matchesAdminQuery } from "@/lib/admin-search";
 import { reviewAffiliatePayoutAction } from "@/app/admin/actions";
+import { AdminSearchBar } from "@/components/admin-search-bar";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { TxStatusBadge } from "@/components/status-badge";
@@ -10,7 +12,11 @@ import type { AffiliatePayout } from "@/lib/types";
 
 export const metadata = { title: "Alika & Pata 5%" };
 
-export default function AdminAffiliatesPage() {
+export default function AdminAffiliatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   return (
     <div className="space-y-6">
       <div>
@@ -25,13 +31,19 @@ export default function AdminAffiliatesPage() {
         </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
-        <AffiliatesLoader />
+        <AffiliatesLoader searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function AffiliatesLoader() {
+async function AffiliatesLoader({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const sp = await searchParams;
+  const q = (sp?.q ?? "").trim();
   const db = await getAdminDb();
 
   const [{ data: payoutRows }, { data: balRows }] = await Promise.all([
@@ -40,7 +52,7 @@ async function AffiliatesLoader() {
       .select("*, profiles(full_name, email, phone)")
       .eq("type", "withdraw")
       .order("created_at", { ascending: false })
-      .limit(200),
+      .limit(500),
     db
       .from("profiles")
       .select("affiliate_balance")
@@ -51,18 +63,41 @@ async function AffiliatesLoader() {
     profiles: { full_name: string | null; email: string | null; phone: string | null } | null;
   })[];
 
-  const awaitingSend = allPayouts.filter((p) => p.status === "pending");
-  const completedPayouts = allPayouts.filter((p) => p.status !== "pending");
+  const filteredPayouts = q
+    ? allPayouts.filter((p) =>
+        matchesAdminQuery(q, [
+          p.id,
+          p.user_id,
+          p.phone,
+          p.note,
+          p.profiles?.full_name,
+          p.profiles?.email,
+          p.profiles?.phone,
+        ]),
+      )
+    : allPayouts;
+
+  const awaitingSend = filteredPayouts.filter((p) => p.status === "pending");
+  const completedPayouts = filteredPayouts.filter((p) => p.status !== "pending");
 
   const totalHeldBalances = (balRows ?? []).reduce(
     (s, r) => s + Number(r.affiliate_balance ?? 0),
     0,
   );
-  const totalPendingWithdraws = awaitingSend.reduce((s, p) => s + Number(p.amount), 0);
+  const totalPendingWithdraws = allPayouts
+    .filter((p) => p.status === "pending")
+    .reduce((s, p) => s + Number(p.amount), 0);
   const totalLiability = totalHeldBalances + totalPendingWithdraws;
 
   return (
     <div className="space-y-8">
+      <AdminSearchBar
+        initialQuery={q}
+        resultCount={filteredPayouts.length}
+        placeholderSw="Tafuta kwa jina, namba ya simu, email au ID..."
+        placeholderEn="Search by name, phone number, email, or ID..."
+      />
+
       {/* 1. Kadi Moja Safi: Jumla ya Salio Unalodaiwa */}
       <div className="max-w-sm">
         <div className="relative overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
@@ -97,7 +132,14 @@ async function AffiliatesLoader() {
         </div>
         {awaitingSend.length === 0 ? (
           <div className="card py-8 text-center text-sm text-slate-500">
-            <Bi sw="Hakuna aliyeomba kutoa pesa kwa sasa." en="No withdrawal requests at the moment." />
+            {q ? (
+              <Bi
+                sw={`Hakuna ombi linalolingana na "${q}".`}
+                en={`No withdrawal requests matching "${q}".`}
+              />
+            ) : (
+              <Bi sw="Hakuna aliyeomba kutoa pesa kwa sasa." en="No withdrawal requests at the moment." />
+            )}
           </div>
         ) : (
           <div className="card overflow-hidden !p-0">

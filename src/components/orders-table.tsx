@@ -8,16 +8,20 @@ import type { Order } from "@/lib/types";
 export function OrdersTable({
   orders,
   showUser,
+  emptyMessage,
   actions,
 }: {
-  orders: (Order & { profiles?: { email: string | null } | null })[];
+  orders: (Order & {
+    profiles?: { email: string | null; full_name?: string | null; phone?: string | null } | null;
+  })[];
   showUser?: boolean;
+  emptyMessage?: string;
   actions?: (order: Order) => React.ReactNode;
 }) {
   if (orders.length === 0) {
     return (
       <div className="card py-12 text-center text-sm text-slate-500">
-        <Bi sw="Hakuna oda bado." en="No orders yet." />
+        {emptyMessage ?? <Bi sw="Hakuna oda bado." en="No orders yet." />}
       </div>
     );
   }
@@ -43,7 +47,18 @@ export function OrdersTable({
             {orders.map((o) => (
               <tr key={o.id} className="align-middle hover:bg-white/40">
                 <td className="px-4 py-3 font-mono text-xs text-slate-500">#{o.id}</td>
-                {showUser && <td className="px-4 py-3 text-xs text-slate-700">{o.profiles?.email ?? "-"}</td>}
+                {showUser && (
+                  <td className="px-4 py-3 text-xs text-slate-700">
+                    <div className="font-semibold text-slate-900">
+                      {o.profiles?.full_name || o.profiles?.email || "-"}
+                    </div>
+                    {(o.profiles?.phone || o.profiles?.email) && (
+                      <div className="text-[11px] text-slate-500">
+                        {o.profiles?.phone || o.profiles?.email}
+                      </div>
+                    )}
+                  </td>
+                )}
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <PlatformIcon platform={o.platform} className="h-7 w-7 rounded-lg" />
