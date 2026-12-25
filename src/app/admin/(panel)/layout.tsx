@@ -6,13 +6,13 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { adminLogoutAction } from "@/app/admin/actions";
 
 const NAV: NavItem[] = [
-  { href: "/admin", label: "Muhtasari", icon: "admin" },
-  { href: "/admin/users", label: "Watumiaji", icon: "users" },
-  { href: "/admin/services", label: "Huduma", icon: "services" },
-  { href: "/admin/orders", label: "Oda Zote", icon: "allorders" },
-  { href: "/admin/payments", label: "Malipo", icon: "payments" },
-  { href: "/admin/affiliates", label: "Affiliate", icon: "affiliate" },
-  { href: "/", label: "Rudi Mwanzo", icon: "dashboard" },
+  { href: "/admin", label: "Muhtasari", labelEn: "Overview", icon: "admin" },
+  { href: "/admin/users", label: "Watumiaji", labelEn: "Users", icon: "users" },
+  { href: "/admin/services", label: "Huduma", labelEn: "Services", icon: "services" },
+  { href: "/admin/orders", label: "Oda Zote", labelEn: "All Orders", icon: "allorders" },
+  { href: "/admin/payments", label: "Malipo", labelEn: "Payments", icon: "payments" },
+  { href: "/admin/affiliates", label: "Alika & Pata 5%", labelEn: "Affiliate (5%)", icon: "affiliate" },
+  { href: "/", label: "Rudi Mwanzo", labelEn: "Back Home", icon: "dashboard" },
 ];
 
 async function AdminGuardBadge() {

@@ -1,21 +1,27 @@
 import { Suspense } from "react";
-import { Banknote, Check, Gift, Users, X } from "lucide-react";
+import { Banknote, Check, X } from "lucide-react";
 import { getAdminDb } from "@/lib/admin-auth";
 import { reviewAffiliatePayoutAction } from "@/app/admin/actions";
+import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { TxStatusBadge } from "@/components/status-badge";
 import { formatDate, formatNumber, formatTZS } from "@/lib/format";
 import type { AffiliatePayout } from "@/lib/types";
 
-export const metadata = { title: "Affiliate & Deni la Kamisheni" };
+export const metadata = { title: "Alika & Pata 5%" };
 
 export default function AdminAffiliatesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-950">Affiliate &amp; Masalio Unayodaiwa</h1>
+        <h1 className="text-2xl font-extrabold text-slate-950">
+          <Bi sw="Alika & Pata 5%" en="Affiliate (5%)" />
+        </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Ona jumla ya kamisheni unazodaiwa na washiriki wa Affiliate, masalio yao, na maombi ya kutoa pesa kwenda simu.
+          <Bi
+            sw="Ona salio unalodaiwa na waliotoa pesa kwenda simu."
+            en="View total affiliate balance owed and mobile money payout requests."
+          />
         </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
@@ -90,65 +96,44 @@ async function AffiliatesLoader() {
   const totalHeldBalances = participants.reduce((s, u) => s + u.bal, 0);
   const totalPendingWithdraws = awaitingSend.reduce((s, p) => s + Number(p.amount), 0);
   const totalLiability = totalHeldBalances + totalPendingWithdraws;
-  const totalReferrals = participants.reduce((s, u) => s + u.refs, 0);
 
   return (
     <div className="space-y-8">
-      {/* 1. Muhtasari wa Deni la Affiliate */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      {/* 1. Kadi Moja Safi: Jumla ya Salio Unalodaiwa */}
+      <div className="max-w-sm">
         <div className="relative overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
           <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-500/20 blur-2xl" />
           <div className="relative flex items-center gap-2 text-xs font-semibold text-emerald-400">
-            <Banknote className="h-4 w-4" /> Jumla Unachodaiwa (Affiliate)
+            <Banknote className="h-4 w-4" />
+            <Bi sw="Jumla ya Salio Unalodaiwa" en="Total Balance Owed" />
           </div>
-          <div className="relative mt-2 text-2xl font-black tracking-tight tabular-nums">
+          <div className="relative mt-2 text-3xl font-black tracking-tight tabular-nums">
             {formatTZS(totalLiability)}
           </div>
           <div className="relative mt-1.5 text-[11px] text-slate-300">
-            Masalio: {formatTZS(totalHeldBalances)} · Wanaosubiri simu: {formatTZS(totalPendingWithdraws)}
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <Gift className="h-4 w-4 text-emerald-600" /> Wanaosubiri Kutumiwa
-          </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-950">
-            {formatTZS(totalPendingWithdraws)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            Maombi {formatNumber(awaitingSend.length)} yanayosubiri utume simu
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <Users className="h-4 w-4 text-emerald-600" /> Washiriki wa Affiliate
-          </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-950">
-            {formatNumber(participants.length)}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            Jumla ya wateja walioalikwa: {formatNumber(totalReferrals)}
+            <Bi
+              sw={`Salio la watumiaji: ${formatTZS(totalHeldBalances)} · Wanaosubiri simu: ${formatTZS(totalPendingWithdraws)}`}
+              en={`User balances: ${formatTZS(totalHeldBalances)} · Awaiting payout: ${formatTZS(totalPendingWithdraws)}`}
+            />
           </div>
         </div>
       </div>
 
-      {/* 2. Waliotoa Pesa Wanaosubiri Kutumiwa na Kubonyezwa Complete */}
+      {/* 2. Walioomba Kutoa Pesa */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-950">
-            Waliotoa Pesa (Salio Limeshakatwa — Tuma Kwenye Simu)
+            <Bi sw="Walioomba Kutoa Pesa" en="Withdrawal Requests" />
           </h2>
           {awaitingSend.length > 0 && (
             <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
-              Wanaosubiri kutumiwa: {awaitingSend.length}
+              {awaitingSend.length}
             </span>
           )}
         </div>
         {awaitingSend.length === 0 ? (
           <div className="card py-8 text-center text-sm text-slate-500">
-            Hakuna anayedai kutumiwa pesa kwa sasa.
+            <Bi sw="Hakuna aliyeomba kutoa pesa kwa sasa." en="No withdrawal requests at the moment." />
           </div>
         ) : (
           <div className="card overflow-hidden !p-0">
@@ -156,11 +141,11 @@ async function AffiliatesLoader() {
               <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
                   <tr>
-                    <th className="px-4 py-3">Mtumiaji</th>
-                    <th className="px-4 py-3">Namba ya Simu</th>
-                    <th className="px-4 py-3">Kiasi</th>
-                    <th className="px-4 py-3">Tarehe</th>
-                    <th className="px-4 py-3">Hatua</th>
+                    <th className="px-4 py-3"><Bi sw="Mtumiaji" en="User" /></th>
+                    <th className="px-4 py-3"><Bi sw="Namba ya Simu" en="Phone" /></th>
+                    <th className="px-4 py-3"><Bi sw="Kiasi" en="Amount" /></th>
+                    <th className="px-4 py-3"><Bi sw="Tarehe" en="Date" /></th>
+                    <th className="px-4 py-3"><Bi sw="Hatua" en="Action" /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
@@ -200,14 +185,14 @@ async function AffiliatesLoader() {
         )}
       </div>
 
-      {/* 3. Washiriki Wote & Salio Lao la Kamisheni */}
+      {/* 3. Salio la Washiriki */}
       <div className="space-y-3">
         <h2 className="text-lg font-bold text-slate-950">
-          Washiriki wa Affiliate &amp; Masalio Yao (Unayodaiwa)
+          <Bi sw="Salio la Washiriki" en="Participant Balances" />
         </h2>
         {participants.length === 0 ? (
           <div className="card py-8 text-center text-sm text-slate-500">
-            Bado hakuna mtumiaji aliyeanza kutumia kipengele cha Alika &amp; Pata 5%.
+            <Bi sw="Hakuna mshiriki bado." en="No participants yet." />
           </div>
         ) : (
           <div className="card overflow-hidden !p-0">
@@ -215,11 +200,11 @@ async function AffiliatesLoader() {
               <table className="w-full min-w-[740px] text-left text-sm">
                 <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
                   <tr>
-                    <th className="px-4 py-3">Mshiriki</th>
+                    <th className="px-4 py-3"><Bi sw="Mtumiaji" en="User" /></th>
                     <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3">Aliowaalika</th>
-                    <th className="px-4 py-3">Jumla Aliyovuna</th>
-                    <th className="px-4 py-3">Salio Lake (Deni)</th>
+                    <th className="px-4 py-3"><Bi sw="Aliowaalika" en="Invited" /></th>
+                    <th className="px-4 py-3"><Bi sw="Jumla Aliyovuna" en="Total Earned" /></th>
+                    <th className="px-4 py-3"><Bi sw="Salio Lake" en="Balance" /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
@@ -247,18 +232,20 @@ async function AffiliatesLoader() {
       {/* 4. Historia ya Malipo Yaliyokamilika */}
       {completedPayouts.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-lg font-bold text-slate-950">Historia ya Malipo Yaliyokamilika</h2>
+          <h2 className="text-lg font-bold text-slate-950">
+            <Bi sw="Historia ya Waliolipwa" en="Completed Payouts" />
+          </h2>
           <div className="card overflow-hidden !p-0">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
                   <tr>
-                    <th className="px-4 py-3">Mtumiaji</th>
-                    <th className="px-4 py-3">Namba ya Simu</th>
-                    <th className="px-4 py-3">Kiasi</th>
+                    <th className="px-4 py-3"><Bi sw="Mtumiaji" en="User" /></th>
+                    <th className="px-4 py-3"><Bi sw="Namba ya Simu" en="Phone" /></th>
+                    <th className="px-4 py-3"><Bi sw="Kiasi" en="Amount" /></th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Tarehe</th>
-                    <th className="px-4 py-3">Maelezo</th>
+                    <th className="px-4 py-3"><Bi sw="Tarehe" en="Date" /></th>
+                    <th className="px-4 py-3"><Bi sw="Maelezo" en="Note" /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
