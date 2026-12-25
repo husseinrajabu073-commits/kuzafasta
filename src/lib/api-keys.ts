@@ -226,3 +226,45 @@ export async function authenticateApiKey(rawKey: string): Promise<{ userId: stri
 
   return { userId };
 }
+
+export type ResellerKeyRecord = {
+  userId: string;
+  email: string | null;
+  maskedKey: string;
+  createdAt: string | null;
+};
+
+export async function listResellersWithKeys(): Promise<ResellerKeyRecord[]> {
+  const admin = createAdminClient();
+  if (!admin) return [];
+
+  const records: ResellerKeyRecord[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !data?.users?.length) break;
+
+    for (const u of data.users) {
+      const meta = (u.app_metadata ?? {}) as Record<string, unknown>;
+      const hasHash = typeof meta.api_key_hash === "string" && meta.api_key_hash.length > 0;
+      if (!hasHash) continue;
+
+      const decrypted = decryptApiKey(meta.api_key_enc);
+      const maskedKey = decrypted
+        ? maskApiKey(decrypted)
+        : typeof meta.api_key_preview === "string" && meta.api_key_preview.length > 0
+          ? meta.api_key_preview
+          : "kf_••••••••••••••••";
+
+      records.push({
+        userId: u.id,
+        email: u.email ?? null,
+        maskedKey,
+        createdAt: typeof meta.api_key_created_at === "string" ? meta.api_key_created_at : null,
+      });
+    }
+
+    if (data.users.length < 1000) break;
+  }
+
+  return records;
+}

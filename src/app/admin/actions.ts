@@ -4,8 +4,10 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearAdminSession, getAdminDb } from "@/lib/admin-auth";
 import { processAffiliateCommissionForOrder } from "@/lib/affiliate";
+import { revokeUserApiKey } from "@/lib/api-keys";
 import { hashPin, isValidPin } from "@/lib/pin";
 import {
+  getPricingConfig,
   savePricingConfig,
   syncServiceMarginBaseline,
   syncServicePricesWithJap,
@@ -199,4 +201,32 @@ export async function applySingleServicePriceAction(formData: FormData) {
     await syncServiceMarginBaseline(id, rate, data.provider_service_id);
   }
   refresh();
+}
+
+export async function revokeResellerApiKeyAction(formData: FormData) {
+  await getAdminDb();
+  const userId = String(formData.get("user_id") ?? "").trim();
+  if (!userId) return;
+  await revokeUserApiKey(userId);
+  refresh();
+}
+
+export async function saveResellerSettingsAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await getAdminDb();
+  const current = await getPricingConfig(true);
+  const resellerDiscountPct = Number(formData.get("reseller_discount_pct"));
+  const resellerMinProfitPct = Number(formData.get("reseller_min_profit_pct"));
+
+  const res = await savePricingConfig({
+    ...current,
+    resellerDiscountPct,
+    resellerMinProfitPct,
+  });
+  if (!res.ok) return { error: res.error ?? "Imeshindikana kuhifadhi mipangilio ya Reseller API." };
+
+  refresh();
+  return { ok: true, message: "Mipangilio ya Reseller API imehifadhiwa." };
 }
