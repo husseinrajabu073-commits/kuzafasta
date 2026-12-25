@@ -5,7 +5,7 @@ import { reviewAffiliatePayoutAction } from "@/app/admin/actions";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { TxStatusBadge } from "@/components/status-badge";
-import { formatDate, formatNumber, formatTZS } from "@/lib/format";
+import { formatDate, formatTZS } from "@/lib/format";
 import type { AffiliatePayout } from "@/lib/types";
 
 export const metadata = { title: "Alika & Pata 5%" };
@@ -34,7 +34,7 @@ export default function AdminAffiliatesPage() {
 async function AffiliatesLoader() {
   const db = await getAdminDb();
 
-  const [{ data: payoutRows }, { data: profileRows }, { data: commRows }] = await Promise.all([
+  const [{ data: payoutRows }, { data: balRows }] = await Promise.all([
     db
       .from("affiliate_payouts")
       .select("*, profiles(full_name, email, phone)")
@@ -43,13 +43,8 @@ async function AffiliatesLoader() {
       .limit(200),
     db
       .from("profiles")
-      .select("id, full_name, email, phone, referral_code, referred_by, affiliate_balance, created_at")
-      .order("affiliate_balance", { ascending: false })
-      .limit(500),
-    db
-      .from("affiliate_commissions")
-      .select("referrer_id, amount")
-      .limit(2000),
+      .select("affiliate_balance")
+      .gt("affiliate_balance", 0),
   ]);
 
   const allPayouts = (payoutRows ?? []) as (AffiliatePayout & {
@@ -59,41 +54,10 @@ async function AffiliatesLoader() {
   const awaitingSend = allPayouts.filter((p) => p.status === "pending");
   const completedPayouts = allPayouts.filter((p) => p.status !== "pending");
 
-  const profiles = (profileRows ?? []) as {
-    id: string;
-    full_name: string | null;
-    email: string | null;
-    phone: string | null;
-    referral_code: string | null;
-    referred_by: string | null;
-    affiliate_balance: number;
-    created_at: string;
-  }[];
-
-  const referredCountByUser = new Map<string, number>();
-  for (const p of profiles) {
-    if (p.referred_by) {
-      referredCountByUser.set(p.referred_by, (referredCountByUser.get(p.referred_by) ?? 0) + 1);
-    }
-  }
-
-  const earnedByUser = new Map<string, number>();
-  for (const c of commRows ?? []) {
-    const uid = String(c.referrer_id);
-    earnedByUser.set(uid, (earnedByUser.get(uid) ?? 0) + Number(c.amount ?? 0));
-  }
-
-  const participants = profiles
-    .map((u) => {
-      const bal = Number(u.affiliate_balance ?? 0);
-      const refs = referredCountByUser.get(u.id) ?? 0;
-      const earned = earnedByUser.get(u.id) ?? 0;
-      return { ...u, bal, refs, earned };
-    })
-    .filter((u) => Boolean(u.referral_code) || u.bal > 0 || u.refs > 0 || u.earned > 0)
-    .sort((a, b) => b.bal - a.bal || b.earned - a.earned || b.refs - a.refs);
-
-  const totalHeldBalances = participants.reduce((s, u) => s + u.bal, 0);
+  const totalHeldBalances = (balRows ?? []).reduce(
+    (s, r) => s + Number(r.affiliate_balance ?? 0),
+    0,
+  );
   const totalPendingWithdraws = awaitingSend.reduce((s, p) => s + Number(p.amount), 0);
   const totalLiability = totalHeldBalances + totalPendingWithdraws;
 
@@ -185,51 +149,7 @@ async function AffiliatesLoader() {
         )}
       </div>
 
-      {/* 3. Salio la Washiriki */}
-      <div className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-950">
-          <Bi sw="Salio la Washiriki" en="Participant Balances" />
-        </h2>
-        {participants.length === 0 ? (
-          <div className="card py-8 text-center text-sm text-slate-500">
-            <Bi sw="Hakuna mshiriki bado." en="No participants yet." />
-          </div>
-        ) : (
-          <div className="card overflow-hidden !p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[740px] text-left text-sm">
-                <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
-                  <tr>
-                    <th className="px-4 py-3"><Bi sw="Mtumiaji" en="User" /></th>
-                    <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3"><Bi sw="Aliowaalika" en="Invited" /></th>
-                    <th className="px-4 py-3"><Bi sw="Jumla Aliyovuna" en="Total Earned" /></th>
-                    <th className="px-4 py-3"><Bi sw="Salio Lake" en="Balance" /></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/70">
-                  {participants.map((u) => (
-                    <tr key={u.id} className="hover:bg-white/40">
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-950">{u.full_name || "-"}</div>
-                        <div className="text-xs text-slate-500">
-                          {u.phone || (u.email && !u.email.endsWith("@users.kuzafasta.local") ? u.email : "-")}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-700">{u.referral_code || "-"}</td>
-                      <td className="px-4 py-3 font-semibold text-slate-800">{formatNumber(u.refs)}</td>
-                      <td className="px-4 py-3 text-slate-700">{formatTZS(u.earned)}</td>
-                      <td className="px-4 py-3 font-extrabold text-emerald-700">{formatTZS(u.bal)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 4. Historia ya Malipo Yaliyokamilika */}
+      {/* 3. Historia ya Waliolipwa */}
       {completedPayouts.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-bold text-slate-950">
