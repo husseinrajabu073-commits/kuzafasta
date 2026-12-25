@@ -19,12 +19,14 @@
 html {
   color-scheme: light;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  overflow-x: clip;
 }
 
 @layer components {
@@ -70,7 +72,7 @@ body {
     @apply mb-1.5 block text-sm font-semibold text-slate-700;
   }
   .card {
-    @apply rounded-2xl border border-white/80 bg-[#eef2f6] p-5;
+    @apply rounded-2xl border border-white/80 bg-[#eef2f6] p-3.5 sm:p-5;
     box-shadow: 8px 8px 18px #cfd7e3, -8px -8px 18px #ffffff;
   }
 }

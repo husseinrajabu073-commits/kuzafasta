@@ -126,7 +126,7 @@ export function AppShell({
   const headerTitle = lang === "en" && titleEn ? titleEn : title;
 
   return (
-    <div className="flex min-h-screen bg-[#eef2f6]">
+    <div className="flex min-h-screen w-full min-w-0 overflow-x-clip bg-[#eef2f6]">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/80 bg-[#eef2f6] p-4 shadow-[4px_0_16px_#d8dfe9] lg:flex">
         <div className="mb-8 px-2 pt-1">
@@ -140,7 +140,7 @@ export function AppShell({
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={() => setOpen(false)} />
-          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col border-r border-white/80 bg-[#eef2f6] p-4 shadow-2xl">
+          <aside className="absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/80 bg-[#eef2f6] p-4 shadow-2xl">
             <div className="mb-8 flex items-center justify-between px-2 pt-1">
               <Logo href="/dashboard" />
               <button onClick={() => setOpen(false)} aria-label="Funga menyu" className="neu-sm p-2 text-slate-700">
@@ -154,20 +154,22 @@ export function AppShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/80 bg-[#eef2f6]/90 px-4 py-3 backdrop-blur-xl sm:px-6">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setOpen(true)} aria-label="Fungua menyu" className="neu-sm p-2 text-slate-800 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/80 bg-[#eef2f6]/90 px-2.5 py-2.5 backdrop-blur-xl min-[360px]:px-4 sm:gap-3 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+            <button onClick={() => setOpen(true)} aria-label="Fungua menyu" className="neu-sm shrink-0 p-2 text-slate-800 lg:hidden">
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-semibold text-slate-700">{headerTitle}</span>
+            <span className="truncate text-xs font-semibold text-slate-700 max-[300px]:hidden sm:text-sm">
+              {headerTitle}
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher compact />
             {header}
           </div>
         </header>
-        <main className="relative flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl">{children}</div>
+        <main className="relative min-w-0 flex-1 px-2.5 py-4 min-[360px]:px-4 sm:px-6 sm:py-6 lg:px-8">
+          <div className="mx-auto w-full min-w-0 max-w-6xl 2xl:max-w-7xl">{children}</div>
         </main>
       </div>
     </div>

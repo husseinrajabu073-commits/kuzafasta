@@ -67,19 +67,19 @@ export function AffiliateClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 sm:space-y-6">
       {/* 1. Referral Link + Separate Commission Balance */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="card space-y-4 lg:col-span-2">
-          <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-950 text-emerald-400">
-              <Share2 className="h-5 w-5" />
+      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+        <div className="card min-w-0 space-y-4 lg:col-span-2">
+          <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-950 text-emerald-400 sm:h-10 sm:w-10">
+              <Share2 className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
-            <div>
-              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+            <div className="min-w-0 flex-1">
+              <span className="inline-flex max-w-full flex-wrap items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
                 {isEn ? "5% Commission • Lifetime" : "Kamisheni 5% • Oda Zote (Lifetime)"}
               </span>
-              <h2 className="mt-1 text-base font-extrabold text-slate-950">
+              <h2 className="mt-1 text-sm font-extrabold text-slate-950 sm:text-base">
                 {isEn ? "Share Your Affiliate Link" : "Shiriki Link Yako ya Mwaliko"}
               </h2>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
@@ -90,18 +90,18 @@ export function AffiliateClient({
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <label className="label !mb-0">
               {isEn ? "Your Referral Link" : "Link Yako ya Kutangaza"}
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="neu-inset min-w-0 flex-1 truncate px-3.5 py-2.5 font-mono text-xs font-semibold text-slate-900 sm:text-sm">
+            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="neu-inset w-full min-w-0 break-all px-3 py-2.5 font-mono text-[11px] font-semibold text-slate-900 sm:flex-1 sm:truncate sm:break-normal sm:px-3.5 sm:text-xs md:text-sm">
                 {referralUrl}
               </div>
               <button
                 type="button"
                 onClick={() => void copyLink()}
-                className="btn-primary !px-4 !py-2.5 text-xs"
+                className="btn-primary w-full shrink-0 !px-4 !py-2.5 text-xs sm:w-auto"
               >
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {copied ? (isEn ? "Copied" : "Imenakiliwa") : isEn ? "Copy Link" : "Nakili Link"}
@@ -109,7 +109,7 @@ export function AffiliateClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 pt-1">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 pt-1 min-[340px]:grid-cols-2 sm:grid-cols-3 sm:gap-3">
             <MiniStat
               icon={Users}
               label={isEn ? "Referred Users" : "Walioalikwa"}
@@ -129,14 +129,16 @@ export function AffiliateClient({
         </div>
 
         {/* Salio Tofauti la Kamisheni */}
-        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-slate-950 p-6 text-white shadow-lg">
+        <div className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl bg-slate-950 p-4 text-white shadow-lg sm:p-6">
           <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/20 blur-2xl" />
-          <div className="relative">
+          <div className="relative min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-              <Gift className="h-4 w-4" />
-              {isEn ? "Commission Balance (Separate)" : "Salio la Kamisheni (Binafsi)"}
+              <Gift className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {isEn ? "Commission Balance (Separate)" : "Salio la Kamisheni (Binafsi)"}
+              </span>
             </div>
-            <div className="mt-2 text-3xl font-black tracking-tight text-white tabular-nums">
+            <div className="mt-2 break-words text-2xl font-black tracking-tight text-white tabular-nums min-[360px]:text-3xl">
               {formatTZS(affiliateBalance)}
             </div>
             <p className="mt-2 text-xs text-slate-300">
@@ -145,7 +147,7 @@ export function AffiliateClient({
                 : "Hili ni salio la kamisheni zako pekee, likiwa limetenganishwa na Wallet yako kuu."}
             </p>
           </div>
-          <div className="relative mt-4 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs text-slate-300">
+          <div className="relative mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-slate-300 sm:px-3.5">
             {isEn ? "Main Wallet Balance:" : "Salio la Wallet Kuu:"}{" "}
             <strong className="font-bold text-white">{formatTZS(walletBalance)}</strong>
           </div>
@@ -153,9 +155,9 @@ export function AffiliateClient({
       </div>
 
       {/* 2. Vitendo vya Salio la Kamisheni: Hamishia Wallet AU Omba Kutoa kupitia Admin */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-2">
         {/* Form 1: Hamishia kwenye Wallet ya Kuzafasta */}
-        <form action={transferAction} autoComplete="off" className="card space-y-4">
+        <form action={transferAction} autoComplete="off" className="card min-w-0 space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-700">
               <ArrowRightLeft className="h-4 w-4" />
@@ -214,12 +216,12 @@ export function AffiliateClient({
         </form>
 
         {/* Form 2: Omba Kutoa Pesa kupitia Admin */}
-        <form action={withdrawAction} autoComplete="off" className="card space-y-4">
+        <form action={withdrawAction} autoComplete="off" className="card min-w-0 space-y-4">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-950 text-emerald-400">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-950 text-emerald-400">
               <Banknote className="h-4 w-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-base font-extrabold text-slate-950">
                 {isEn ? "Withdraw via Admin (Mobile Money)" : "Omba Kutoa Pesa (Kupitia Admin)"}
               </h3>
@@ -231,8 +233,8 @@ export function AffiliateClient({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
+          <div className="grid min-w-0 gap-3 min-[380px]:grid-cols-2">
+            <div className="min-w-0">
               <label className="label" htmlFor="withdraw-amount">
                 {isEn ? "Amount (TZS)" : "Kiasi (TZS)"}
               </label>
@@ -292,36 +294,36 @@ export function AffiliateClient({
       </div>
 
       {/* 3. Historia ya Kamisheni & Historia ya Kutoa / Kuhamisha */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3">
+      <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-3">
           <h3 className="text-base font-extrabold text-slate-950">
             {isEn ? "Commission History (5%)" : "Historia ya Kamisheni (5%)"}
           </h3>
           {commissions.length === 0 ? (
-            <div className="card py-10 text-center text-xs text-slate-500">
+            <div className="card py-8 text-center text-xs text-slate-500 sm:py-10">
               {isEn
                 ? "No commissions earned yet. Share your link to start earning!"
                 : "Bado hujapata kamisheni. Shiriki link yako uanze kuvuna 5%!"}
             </div>
           ) : (
             <div className="card overflow-hidden !p-0">
-              <div className="overflow-x-auto">
+              <div className="w-full overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200/80 bg-[#e5ebf2] uppercase tracking-wider text-slate-600">
                     <tr>
-                      <th className="px-4 py-3">{isEn ? "Order" : "Oda"}</th>
-                      <th className="px-4 py-3">{isEn ? "Order Value" : "Thamani"}</th>
-                      <th className="px-4 py-3">{isEn ? "Earned (5%)" : "Kamisheni"}</th>
-                      <th className="px-4 py-3">{isEn ? "Date" : "Tarehe"}</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">{isEn ? "Order" : "Oda"}</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">{isEn ? "Order Value" : "Thamani"}</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">{isEn ? "Earned (5%)" : "Kamisheni"}</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">{isEn ? "Date" : "Tarehe"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/70">
                     {commissions.map((c) => (
                       <tr key={c.id} className="hover:bg-white/40">
-                        <td className="px-4 py-3 font-mono text-slate-600">#{c.order_id}</td>
-                        <td className="px-4 py-3 text-slate-700">{formatTZS(c.order_cost)}</td>
-                        <td className="px-4 py-3 font-bold text-emerald-700">+{formatTZS(c.amount)}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDate(c.created_at)}</td>
+                        <td className="px-3 py-2.5 font-mono text-slate-600 sm:px-4 sm:py-3">#{c.order_id}</td>
+                        <td className="px-3 py-2.5 text-slate-700 sm:px-4 sm:py-3">{formatTZS(c.order_cost)}</td>
+                        <td className="px-3 py-2.5 font-bold text-emerald-700 sm:px-4 sm:py-3">+{formatTZS(c.amount)}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-slate-500 sm:px-4 sm:py-3">{formatDate(c.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -331,30 +333,30 @@ export function AffiliateClient({
           )}
         </div>
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <h3 className="text-base font-extrabold text-slate-950">
             {isEn ? "Transfers & Withdrawals" : "Historia ya Kuhamisha & Kutoa Pesa"}
           </h3>
           {payouts.length === 0 ? (
-            <div className="card py-10 text-center text-xs text-slate-500">
+            <div className="card py-8 text-center text-xs text-slate-500 sm:py-10">
               {isEn ? "No transfers or withdrawal requests yet." : "Hakuna historia ya kutoa au kuhamisha bado."}
             </div>
           ) : (
             <div className="card overflow-hidden !p-0">
-              <div className="overflow-x-auto">
+              <div className="w-full overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200/80 bg-[#e5ebf2] uppercase tracking-wider text-slate-600">
                     <tr>
-                      <th className="px-4 py-3">{isEn ? "Action" : "Hatua"}</th>
-                      <th className="px-4 py-3">{isEn ? "Amount" : "Kiasi"}</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">{isEn ? "Date" : "Tarehe"}</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">{isEn ? "Action" : "Hatua"}</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">{isEn ? "Amount" : "Kiasi"}</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">Status</th>
+                      <th className="px-3 py-2.5 sm:px-4 sm:py-3">{isEn ? "Date" : "Tarehe"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/70">
                     {payouts.map((p) => (
                       <tr key={p.id} className="hover:bg-white/40">
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2.5 sm:px-4 sm:py-3">
                           <div className="font-semibold text-slate-900">
                             {p.type === "transfer"
                               ? isEn ? "To Wallet" : "Kwenda Wallet"
@@ -362,9 +364,9 @@ export function AffiliateClient({
                           </div>
                           {p.note && <div className="text-[11px] text-slate-500">{p.note}</div>}
                         </td>
-                        <td className="px-4 py-3 font-bold text-slate-950">{formatTZS(p.amount)}</td>
-                        <td className="px-4 py-3"><TxStatusBadge status={p.status} /></td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDate(p.created_at)}</td>
+                        <td className="px-3 py-2.5 font-bold text-slate-950 sm:px-4 sm:py-3">{formatTZS(p.amount)}</td>
+                        <td className="px-3 py-2.5 sm:px-4 sm:py-3"><TxStatusBadge status={p.status} /></td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-slate-500 sm:px-4 sm:py-3">{formatDate(p.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -388,12 +390,14 @@ function MiniStat({
   value: string;
 }) {
   return (
-    <div className="neu-inset rounded-xl p-3">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-        <Icon className="h-3.5 w-3.5 text-emerald-600" />
+    <div className="neu-inset min-w-0 rounded-xl p-2.5 sm:p-3">
+      <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-slate-500">
+        <Icon className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-1 text-base font-extrabold text-slate-950 sm:text-lg">{value}</div>
+      <div className="mt-1 break-words text-sm font-extrabold text-slate-950 min-[360px]:text-base sm:text-lg">
+        {value}
+      </div>
     </div>
   );
 }
