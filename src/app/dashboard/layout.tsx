@@ -9,7 +9,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard/orders", label: "Historia ya Oda", labelEn: "Order History", icon: "orders" },
   { href: "/dashboard/add-funds", label: "Weka Salio", labelEn: "Add Funds", icon: "funds" },
   { href: "/dashboard/api", label: "API ya Wauzaji", labelEn: "Reseller API", icon: "api" },
-  { href: "/dashboard/affiliate", label: "Affiliate (5%)", labelEn: "Affiliate (5%)", icon: "affiliate" },
+  { href: "/dashboard/affiliate", label: "Alika & Pata 5%", labelEn: "Affiliate (5%)", icon: "affiliate" },
   { href: "/dashboard/profile", label: "Wasifu Wangu", labelEn: "My Profile", icon: "profile" },
   { href: "#kuzafasta-ai", label: "Msaada (Kuzafasta AI)", labelEn: "Support (Kuzafasta AI)", icon: "support", action: "open-ai" },
 ];

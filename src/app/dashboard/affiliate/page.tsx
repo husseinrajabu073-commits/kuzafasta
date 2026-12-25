@@ -8,14 +8,14 @@ import { PageSkeleton } from "@/components/skeleton";
 import { AffiliateClient } from "./affiliate-client";
 import type { AffiliateCommission, AffiliatePayout } from "@/lib/types";
 
-export const metadata = { title: "Affiliate (5%)" };
+export const metadata = { title: "Alika & Pata 5%" };
 
 export default function AffiliatePage() {
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-slate-950">
-          <Bi sw="Mpango wa Affiliate (5%)" en="Affiliate Program (5%)" />
+          <Bi sw="Alika & Pata 5% (Affiliate)" en="Affiliate Program (5%)" />
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           <Bi
