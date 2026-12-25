@@ -89,9 +89,9 @@ export function ProfitGuardPanel({
       )}
 
       <form action={saveAction} className="grid gap-4 rounded-xl bg-[#e5ebf2]/70 p-4 sm:grid-cols-12 sm:items-end">
-        <div className="sm:col-span-3">
+        <div className="sm:col-span-2">
           <label className="label" htmlFor="usd_to_tzs">
-            Kiwango cha 1 USD (TZS)
+            1 USD (TZS)
           </label>
           <input
             id="usd_to_tzs"
@@ -103,12 +103,12 @@ export function ProfitGuardPanel({
             defaultValue={config.usdToTzs}
             className="input"
           />
-          <p className="mt-1 text-[11px] text-slate-500">Bei unayonunulia USDT + makato.</p>
+          <p className="mt-1 text-[11px] text-slate-500">Kiwango cha USDT + makato.</p>
         </div>
 
-        <div className="sm:col-span-3">
+        <div className="sm:col-span-2">
           <label className="label" htmlFor="min_profit_pct">
-            Faida ya Chini (%)
+            Faida Front (%)
           </label>
           <input
             id="min_profit_pct"
@@ -119,18 +119,50 @@ export function ProfitGuardPanel({
             defaultValue={config.minProfitPct}
             className="input"
           />
-          <p className="mt-1 text-[11px] text-slate-500">Kiwango cha chini cha faida.</p>
+          <p className="mt-1 text-[11px] text-slate-500">Faida ya chini wateja.</p>
         </div>
 
-        <div className="sm:col-span-4">
-          <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-white/70 p-3 text-xs font-medium text-slate-800">
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="reseller_discount_pct">
+            Punguzo API (%)
+          </label>
+          <input
+            id="reseller_discount_pct"
+            name="reseller_discount_pct"
+            type="number"
+            min={0}
+            max={50}
+            defaultValue={config.resellerDiscountPct}
+            className="input"
+          />
+          <p className="mt-1 text-[11px] text-slate-500">Punguzo dhidi ya Front.</p>
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="reseller_min_profit_pct">
+            Faida Chini API (%)
+          </label>
+          <input
+            id="reseller_min_profit_pct"
+            name="reseller_min_profit_pct"
+            type="number"
+            min={0}
+            max={500}
+            defaultValue={config.resellerMinProfitPct}
+            className="input"
+          />
+          <p className="mt-1 text-[11px] text-slate-500">Kinga ya hasara API.</p>
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-white/70 p-2.5 text-[11px] font-medium text-slate-800">
             <input
               type="checkbox"
               name="auto_sync_prices"
               defaultChecked={config.autoSyncPrices}
               className="mt-0.5 h-4 w-4 accent-emerald-600"
             />
-            <span>Sasisha bei za wateja kiotomatiki (juu & chini) JAP ikibadilika</span>
+            <span>Auto-Sync bei (Front & API)</span>
           </label>
         </div>
 

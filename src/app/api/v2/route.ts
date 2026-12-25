@@ -3,7 +3,12 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { authenticateApiKey } from "@/lib/api-keys";
 import { PLATFORMS } from "@/lib/constants";
 import { isValidHttpUrl, placeOrderForUserId } from "@/lib/orders";
-import { syncServicePricesWithJap } from "@/lib/pricing-guard";
+import {
+  evaluateResellerPricing,
+  getCachedSmmServicesMap,
+  getPricingConfig,
+  syncServicePricesWithJap,
+} from "@/lib/pricing-guard";
 import { getRequestIp, isThrottled, recordThrottleHit } from "@/lib/rate-limit";
 import { syncOpenOrders } from "@/lib/smm-sync";
 
@@ -129,32 +134,46 @@ async function handleApiV2(request: NextRequest) {
     });
   }
 
-  // 2. SERVICES
+  // 2. SERVICES (bei zina punguzo maalum la wauzaji + zinasawazishwa na provider kulinda faida)
   if (action === "services") {
     await syncServicePricesWithJap().catch(() => null);
-    const { data: services, error } = await admin
-      .from("services")
-      .select("id, platform, name, rate_per_1000, min_quantity, max_quantity")
-      .eq("is_active", true)
-      .order("platform")
-      .order("id");
+    const [{ data: services, error }, config, japMap] = await Promise.all([
+      admin
+        .from("services")
+        .select("id, platform, name, rate_per_1000, min_quantity, max_quantity, provider_service_id")
+        .eq("is_active", true)
+        .order("platform")
+        .order("id"),
+      getPricingConfig(),
+      getCachedSmmServicesMap(),
+    ]);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     return NextResponse.json(
-      (services ?? []).map((s) => ({
-        service: Number(s.id),
-        name: s.name,
-        type: "Default",
-        category: PLATFORM_NAMES.get(s.platform) ?? s.platform,
-        rate: Number(s.rate_per_1000).toFixed(2),
-        min: Number(s.min_quantity),
-        max: Number(s.max_quantity),
-        refill: false,
-        cancel: false,
-      })),
+      (services ?? []).map((s) => {
+        const evalRes = evaluateResellerPricing(
+          {
+            rate_per_1000: Number(s.rate_per_1000),
+            provider_service_id: s.provider_service_id,
+          },
+          japMap,
+          config,
+        );
+        return {
+          service: Number(s.id),
+          name: s.name,
+          type: "Default",
+          category: PLATFORM_NAMES.get(s.platform) ?? s.platform,
+          rate: evalRes.resellerRateTzs.toFixed(2),
+          min: Number(s.min_quantity),
+          max: Number(s.max_quantity),
+          refill: false,
+          cancel: false,
+        };
+      }),
     );
   }
 
@@ -174,7 +193,12 @@ async function handleApiV2(request: NextRequest) {
       return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
     }
 
-    const res = await placeOrderForUserId(auth.userId, { serviceId, link, quantity });
+    const res = await placeOrderForUserId(auth.userId, {
+      serviceId,
+      link,
+      quantity,
+      isReseller: true,
+    });
     if (res.error || !res.order) {
       const msg = res.error ?? "Failed to place order";
       const normalized = msg.toLowerCase().includes("salio halitoshi")

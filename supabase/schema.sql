@@ -148,15 +148,17 @@ grant select on public.transactions to authenticated;
 -- 3. BUSINESS FUNCTIONS (RPC) - zote zinakagua salio kwa usalama
 -- ---------------------------------------------------------------------
 
--- Weka oda: kagua salio, kata salio (pamoja na punguzo la wingi 10K+), hifadhi oda + transaction (service_role pekee)
+-- Weka oda: kagua salio, kata salio (pamoja na punguzo la wingi 10K+ au API ya wauzaji), hifadhi oda + transaction (service_role pekee)
 drop function if exists public.place_order(bigint, text, integer);
 drop function if exists public.place_order(bigint, text, integer, numeric);
+drop function if exists public.place_order(uuid, bigint, text, integer, numeric);
 create or replace function public.place_order(
   p_user_id uuid,
   p_service_id bigint,
   p_link text,
   p_quantity integer,
-  p_discount_pct numeric default 0
+  p_discount_pct numeric default 0,
+  p_is_reseller boolean default false
 )
 returns public.orders
 language plpgsql security definer set search_path = public
@@ -191,6 +193,7 @@ begin
   end if;
 
   v_disc := case
+    when p_is_reseller then least(greatest(coalesce(p_discount_pct, 0), 0), 50)
     when p_quantity >= 10000 then least(greatest(coalesce(p_discount_pct, 0), 0), 20)
     else 0
   end;
@@ -369,13 +372,13 @@ end;
 $$;
 
 -- Ruhusa za kuita functions
-revoke all on function public.place_order(uuid, bigint, text, integer, numeric) from public, anon, authenticated;
+revoke all on function public.place_order(uuid, bigint, text, integer, numeric, boolean) from public, anon, authenticated;
 revoke all on function public.request_deposit(text, numeric, text, text) from public, anon;
 revoke all on function public.admin_review_deposit(bigint, boolean) from public, anon, authenticated;
 revoke all on function public.admin_adjust_balance(uuid, numeric, text) from public, anon, authenticated;
 revoke all on function public.admin_update_order_status(bigint, text, integer) from public, anon, authenticated;
 revoke all on function public.complete_gateway_deposit(text, text) from public, anon, authenticated;
-grant execute on function public.place_order(uuid, bigint, text, integer, numeric) to service_role;
+grant execute on function public.place_order(uuid, bigint, text, integer, numeric, boolean) to service_role;
 grant execute on function public.request_deposit(text, numeric, text, text) to authenticated;
 grant execute on function public.admin_review_deposit(bigint, boolean) to service_role;
 grant execute on function public.admin_adjust_balance(uuid, numeric, text) to service_role;

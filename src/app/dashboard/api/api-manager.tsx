@@ -24,7 +24,9 @@ type ApiServiceRow = {
   id: number;
   platform: string;
   name: string;
-  rate_per_1000: number;
+  retail_rate_per_1000: number;
+  api_rate_per_1000: number;
+  discount_pct: number;
   min_quantity: number;
   max_quantity: number;
 };
@@ -280,15 +282,21 @@ export function ApiManager({
 
       {/* 4. Jedwali la Service IDs */}
       <div className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-950">Orodha ya Service IDs & Bei Zako</h2>
+        <div>
+          <h2 className="text-lg font-bold text-slate-950">Orodha ya Service IDs & Bei Maalum za API</h2>
+          <p className="text-xs text-slate-500">
+            Bei za API zina punguzo maalum ukilinganisha na bei ya kawaida ya mteja wa mbele, na husasishwa kiotomatiki kulingana na soko.
+          </p>
+        </div>
         <div className="card overflow-hidden !p-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-4 py-3">Service ID</th>
                   <th className="px-4 py-3">Huduma</th>
-                  <th className="px-4 py-3">Bei ya 1,000 (TZS)</th>
+                  <th className="px-4 py-3">Bei ya Mteja (Front)</th>
+                  <th className="px-4 py-3">Bei Yako ya API / 1,000</th>
                   <th className="px-4 py-3">Min - Max</th>
                 </tr>
               </thead>
@@ -302,7 +310,21 @@ export function ApiManager({
                         <span className="font-medium text-slate-900">{s.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-bold text-emerald-700">{formatTZS(s.rate_per_1000)}</td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      <span className={s.discount_pct > 0 ? "line-through" : ""}>
+                        {formatTZS(s.retail_rate_per_1000)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-emerald-700">{formatTZS(s.api_rate_per_1000)}</span>
+                        {s.discount_pct > 0 && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                            -{Math.round(s.discount_pct)}%
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {formatNumber(s.min_quantity)} - {formatNumber(s.max_quantity)}
                     </td>

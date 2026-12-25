@@ -7,6 +7,17 @@ export type PricingConfig = {
   usdToTzs: number;
   minProfitPct: number;
   autoSyncPrices: boolean;
+  resellerDiscountPct: number;
+  resellerMinProfitPct: number;
+};
+
+export type ResellerPriceEval = {
+  retailRateTzs: number;
+  resellerRateTzs: number;
+  effectiveDiscountPct: number;
+  providerCostTzs: number | null;
+  profitTzs: number | null;
+  profitPct: number | null;
 };
 
 export type ProfitStatus = "healthy" | "low" | "loss" | "unlinked";
@@ -27,12 +38,16 @@ const DEFAULT_CONFIG: PricingConfig = {
   usdToTzs: 2700,
   minProfitPct: 25,
   autoSyncPrices: true,
+  resellerDiscountPct: 15,
+  resellerMinProfitPct: 10,
 };
 
 const CFG_KEYS = {
   usdToTzs: "cfg:usd_to_tzs",
   minProfitPct: "cfg:min_profit_pct",
   autoSyncPrices: "cfg:auto_sync_prices",
+  resellerDiscountPct: "cfg:reseller_discount_pct",
+  resellerMinProfitPct: "cfg:reseller_min_profit_pct",
 } as const;
 
 const SVC_PCT_PREFIX = "svc_pct:";
@@ -73,6 +88,8 @@ export async function getPricingConfig(bypassCache = false): Promise<PricingConf
     const usdRaw = map.get(CFG_KEYS.usdToTzs);
     const pctRaw = map.get(CFG_KEYS.minProfitPct);
     const autoRaw = map.get(CFG_KEYS.autoSyncPrices);
+    const resDiscRaw = map.get(CFG_KEYS.resellerDiscountPct);
+    const resMinRaw = map.get(CFG_KEYS.resellerMinProfitPct);
 
     const value: PricingConfig = {
       usdToTzs: usdRaw && usdRaw >= 1000 ? usdRaw : DEFAULT_CONFIG.usdToTzs,
@@ -81,6 +98,14 @@ export async function getPricingConfig(bypassCache = false): Promise<PricingConf
           ? pctRaw
           : DEFAULT_CONFIG.minProfitPct,
       autoSyncPrices: autoRaw === undefined ? DEFAULT_CONFIG.autoSyncPrices : autoRaw !== 0,
+      resellerDiscountPct:
+        resDiscRaw !== undefined && resDiscRaw >= 0 && resDiscRaw <= 50
+          ? resDiscRaw
+          : DEFAULT_CONFIG.resellerDiscountPct,
+      resellerMinProfitPct:
+        resMinRaw !== undefined && resMinRaw >= 0 && resMinRaw <= 500
+          ? resMinRaw
+          : DEFAULT_CONFIG.resellerMinProfitPct,
     };
 
     cachedConfig = { value, expiresAt: now + 30_000 };
@@ -96,11 +121,20 @@ export async function savePricingConfig(next: PricingConfig): Promise<{ ok: bool
 
   const usdToTzs = Math.round(next.usdToTzs);
   const minProfitPct = Math.round(next.minProfitPct);
+  const resellerDiscountPct = Math.round(next.resellerDiscountPct);
+  const resellerMinProfitPct = Math.round(next.resellerMinProfitPct);
+
   if (!Number.isFinite(usdToTzs) || usdToTzs < 1000 || usdToTzs > 20_000) {
     return { ok: false, error: "Kiwango cha 1 USD lazima kiwe kati ya TZS 1,000 na TZS 20,000." };
   }
   if (!Number.isFinite(minProfitPct) || minProfitPct < 0 || minProfitPct > 500) {
     return { ok: false, error: "Faida ya chini (%) lazima iwe kati ya 0% na 500%." };
+  }
+  if (!Number.isFinite(resellerDiscountPct) || resellerDiscountPct < 0 || resellerDiscountPct > 50) {
+    return { ok: false, error: "Punguzo la API (%) lazima liwe kati ya 0% na 50%." };
+  }
+  if (!Number.isFinite(resellerMinProfitPct) || resellerMinProfitPct < 0 || resellerMinProfitPct > 500) {
+    return { ok: false, error: "Faida ya chini ya API (%) lazima iwe kati ya 0% na 500%." };
   }
 
   const nowIso = new Date().toISOString();
@@ -113,12 +147,30 @@ export async function savePricingConfig(next: PricingConfig): Promise<{ ok: bool
       locked_until: null,
       updated_at: nowIso,
     },
+    {
+      key: CFG_KEYS.resellerDiscountPct,
+      attempts: resellerDiscountPct,
+      locked_until: null,
+      updated_at: nowIso,
+    },
+    {
+      key: CFG_KEYS.resellerMinProfitPct,
+      attempts: resellerMinProfitPct,
+      locked_until: null,
+      updated_at: nowIso,
+    },
   ]);
 
   if (error) return { ok: false, error: error.message };
 
   cachedConfig = {
-    value: { usdToTzs, minProfitPct, autoSyncPrices: next.autoSyncPrices },
+    value: {
+      usdToTzs,
+      minProfitPct,
+      autoSyncPrices: next.autoSyncPrices,
+      resellerDiscountPct,
+      resellerMinProfitPct,
+    },
     expiresAt: Date.now() + 30_000,
   };
   return { ok: true };
@@ -257,6 +309,99 @@ export function evaluateServiceProfit(
     targetPct: Math.round(targetPct),
     breakEvenUsd,
     suggestedTzs,
+  };
+}
+
+/**
+ * Kokotoa bei ya muuzaji (Reseller API) yenye punguzo ukilinganisha na bei ya kawaida (Front),
+ * huku ikilinda gharama ya provider (JAP * USD) + faida ya chini ya API (resellerMinProfitPct).
+ */
+export function evaluateResellerPricing(
+  service: Pick<Service, "rate_per_1000" | "provider_service_id">,
+  japMap: Map<string, SmmServiceItem>,
+  config: PricingConfig,
+): ResellerPriceEval {
+  const retailRateTzs = Number(service.rate_per_1000);
+  if (!(retailRateTzs > 0)) {
+    return {
+      retailRateTzs,
+      resellerRateTzs: retailRateTzs,
+      effectiveDiscountPct: 0,
+      providerCostTzs: null,
+      profitTzs: null,
+      profitPct: null,
+    };
+  }
+
+  const targetDiscount = Math.max(0, Math.min(50, config.resellerDiscountPct));
+  const pid = service.provider_service_id?.trim();
+  const japItem = pid ? japMap.get(pid) : undefined;
+  const japUsdRate = japItem ? Number(japItem.rate) : 0;
+
+  if (pid && !(japUsdRate > 0)) {
+    // Ikiwa huduma imeunganishwa na provider lakini bei ya provider haijapatikana sasa hivi,
+    // usitoe punguzo bila uhakika ili kuepuka hasara.
+    return {
+      retailRateTzs,
+      resellerRateTzs: retailRateTzs,
+      effectiveDiscountPct: 0,
+      providerCostTzs: null,
+      profitTzs: null,
+      profitPct: null,
+    };
+  }
+
+  if (!pid) {
+    const effectiveDiscountPct = Math.round(targetDiscount * 100) / 100;
+    const resellerRateTzs =
+      Math.round(retailRateTzs * (1 - effectiveDiscountPct / 100) * 100) / 100;
+    return {
+      retailRateTzs,
+      resellerRateTzs,
+      effectiveDiscountPct,
+      providerCostTzs: null,
+      profitTzs: null,
+      profitPct: null,
+    };
+  }
+
+  const rawCostTzs = japUsdRate * config.usdToTzs;
+  const providerCostTzs = Math.ceil(rawCostTzs);
+  const minSafeRate = rawCostTzs * (1 + config.resellerMinProfitPct / 100);
+
+  if (retailRateTzs <= minSafeRate) {
+    return {
+      retailRateTzs,
+      resellerRateTzs: retailRateTzs,
+      effectiveDiscountPct: 0,
+      providerCostTzs,
+      profitTzs: Math.round(retailRateTzs - providerCostTzs),
+      profitPct:
+        rawCostTzs > 0
+          ? Math.round(((retailRateTzs - rawCostTzs) / rawCostTzs) * 100)
+          : null,
+    };
+  }
+
+  const desiredRate = Math.max(
+    Math.ceil(minSafeRate),
+    Math.min(retailRateTzs, roundNiceTzs(retailRateTzs * (1 - targetDiscount / 100))),
+  );
+  const rawDisc = ((retailRateTzs - desiredRate) / retailRateTzs) * 100;
+  const effectiveDiscountPct = Math.max(0, Math.min(50, Math.floor(rawDisc * 100) / 100));
+  const resellerRateTzs =
+    Math.round(retailRateTzs * (1 - effectiveDiscountPct / 100) * 100) / 100;
+
+  return {
+    retailRateTzs,
+    resellerRateTzs,
+    effectiveDiscountPct,
+    providerCostTzs,
+    profitTzs: Math.round(resellerRateTzs - providerCostTzs),
+    profitPct:
+      rawCostTzs > 0
+        ? Math.round(((resellerRateTzs - rawCostTzs) / rawCostTzs) * 100)
+        : null,
   };
 }
 

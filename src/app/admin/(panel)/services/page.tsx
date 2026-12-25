@@ -9,6 +9,7 @@ import { JapServiceSearch } from "./jap-search";
 import { applySingleServicePriceAction, deleteServiceAction } from "@/app/admin/actions";
 import { ImageUploader } from "@/components/image-uploader";
 import {
+  evaluateResellerPricing,
   evaluateServiceProfit,
   getCachedSmmServicesMap,
   getPricingConfig,
@@ -48,6 +49,7 @@ async function ServicesList() {
   const evaluated = services.map((s) => ({
     service: s,
     eval: evaluateServiceProfit(s, japMap, config, targetMap),
+    resellerEval: evaluateResellerPricing(s, japMap, config),
   }));
 
   const counts = {
@@ -89,7 +91,7 @@ async function ServicesList() {
       </details>
 
       <div className="space-y-3">
-        {evaluated.map(({ service: s, eval: ev }) => (
+        {evaluated.map(({ service: s, eval: ev, resellerEval: rev }) => (
             <details key={s.id} className="card">
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
                 <PlatformIcon platform={s.platform} className="h-9 w-9 rounded-lg" />
@@ -123,6 +125,12 @@ async function ServicesList() {
                           {formatTZS(ev.profitTzs)}
                         </span>
                         {ev.breakEvenUsd ? ` · Ukomo $: TZS ${formatNumber(ev.breakEvenUsd)}` : ""}
+                        {" "}·{" "}
+                        <span className="font-semibold text-slate-700">
+                          API: {formatTZS(rev.resellerRateTzs)}
+                          {rev.effectiveDiscountPct > 0 ? ` (-${Math.round(rev.effectiveDiscountPct)}%)` : ""}
+                          {rev.profitPct !== null ? ` (+${rev.profitPct}% faida)` : ""}
+                        </span>
                       </>
                     )}
                   </div>

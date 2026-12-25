@@ -138,9 +138,17 @@ export async function savePricingConfigAction(
   await getAdminDb();
   const usdToTzs = Number(formData.get("usd_to_tzs"));
   const minProfitPct = Number(formData.get("min_profit_pct"));
+  const resellerDiscountPct = Number(formData.get("reseller_discount_pct"));
+  const resellerMinProfitPct = Number(formData.get("reseller_min_profit_pct"));
   const autoSyncPrices = formData.get("auto_sync_prices") === "on";
 
-  const res = await savePricingConfig({ usdToTzs, minProfitPct, autoSyncPrices });
+  const res = await savePricingConfig({
+    usdToTzs,
+    minProfitPct,
+    autoSyncPrices,
+    resellerDiscountPct,
+    resellerMinProfitPct,
+  });
   if (!res.ok) return { error: res.error ?? "Imeshindikana kuhifadhi mipangilio." };
 
   let synced = 0;

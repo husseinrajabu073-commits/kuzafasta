@@ -2,7 +2,12 @@ import { Suspense } from "react";
 import { requireProfile } from "@/lib/auth";
 import { getUserApiKeyInfo } from "@/lib/api-keys";
 import { createClient } from "@/utils/supabase/server";
-import { syncServicePricesWithJap } from "@/lib/pricing-guard";
+import {
+  evaluateResellerPricing,
+  getCachedSmmServicesMap,
+  getPricingConfig,
+  syncServicePricesWithJap,
+} from "@/lib/pricing-guard";
 import { PageSkeleton } from "@/components/skeleton";
 import { ApiManager } from "./api-manager";
 
@@ -29,14 +34,16 @@ async function ApiLoader() {
   const supabase = await createClient();
   await syncServicePricesWithJap().catch(() => null);
 
-  const [keyInfo, { data: services }] = await Promise.all([
+  const [keyInfo, { data: services }, config, japMap] = await Promise.all([
     getUserApiKeyInfo(profile.id),
     supabase
       .from("services")
-      .select("id, platform, name, rate_per_1000, min_quantity, max_quantity")
+      .select("id, platform, name, rate_per_1000, min_quantity, max_quantity, provider_service_id")
       .eq("is_active", true)
       .order("platform")
       .order("id"),
+    getPricingConfig(),
+    getCachedSmmServicesMap(),
   ]);
 
   return (
@@ -46,14 +53,26 @@ async function ApiLoader() {
       initialApiKey={keyInfo.apiKey}
       initialMaskedKey={keyInfo.maskedKey}
       initialCreatedAt={keyInfo.createdAt}
-      services={(services ?? []).map((s) => ({
-        id: Number(s.id),
-        platform: String(s.platform),
-        name: String(s.name),
-        rate_per_1000: Number(s.rate_per_1000),
-        min_quantity: Number(s.min_quantity),
-        max_quantity: Number(s.max_quantity),
-      }))}
+      services={(services ?? []).map((s) => {
+        const evalRes = evaluateResellerPricing(
+          {
+            rate_per_1000: Number(s.rate_per_1000),
+            provider_service_id: s.provider_service_id,
+          },
+          japMap,
+          config,
+        );
+        return {
+          id: Number(s.id),
+          platform: String(s.platform),
+          name: String(s.name),
+          retail_rate_per_1000: evalRes.retailRateTzs,
+          api_rate_per_1000: evalRes.resellerRateTzs,
+          discount_pct: evalRes.effectiveDiscountPct,
+          min_quantity: Number(s.min_quantity),
+          max_quantity: Number(s.max_quantity),
+        };
+      })}
     />
   );
 }
