@@ -41,15 +41,12 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <section className="space-y-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 text-sm leading-relaxed text-slate-800">
+          <section className="space-y-2 text-sm leading-relaxed text-slate-700">
             <h2 className="text-base font-bold text-slate-950">
               3. Hakuna Huduma ya Refund wala Kutoa Pesa (No Refund &amp; No Withdrawal)
             </h2>
             <p>
-              Baada ya kuweka salio kwenye wallet yako ya Kuzafasta,{" "}
-              <strong>hakuna huduma ya kurudishiwa pesa (No Refund) wala kutoa pesa (No Withdrawal)</strong>{" "}
-              kwenda kwenye simu au benki. Pesa uliyoweka kwenye wallet inatumika{" "}
-              <strong>kununulia huduma zilizopo kwenye mfumo wa Kuzafasta pekee</strong>. Tafadhali hakikisha umekagua kiasi unachotaka kuweka kabla ya kuthibitisha malipo yako.
+              Baada ya kuweka salio kwenye wallet yako ya Kuzafasta, hakuna huduma ya kurudishiwa pesa (No Refund) wala kutoa pesa (No Withdrawal) kwenda kwenye simu au benki. Pesa uliyoweka kwenye wallet inatumika kununulia huduma zilizopo kwenye mfumo wa Kuzafasta pekee. Tafadhali hakikisha umekagua kiasi unachotaka kuweka kabla ya kuthibitisha malipo yako.
             </p>
           </section>
 
