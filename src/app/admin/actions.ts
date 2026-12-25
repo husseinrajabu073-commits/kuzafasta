@@ -184,19 +184,6 @@ export async function savePricingConfigAction(
   };
 }
 
-export async function repriceRiskServicesAction(): Promise<ActionState> {
-  await getAdminDb();
-  const syncRes = await syncServicePricesWithJap({ force: true });
-  refresh();
-  return {
-    ok: true,
-    message:
-      syncRes.updated > 0
-        ? `Huduma ${syncRes.updated} zimesasishwa bei (kupanda/kushuka) kulinda faida.`
-        : "Bei zote tayari zinaendana na soko la sasa la JAP!",
-  };
-}
-
 export async function applySingleServicePriceAction(formData: FormData) {
   const db = await getAdminDb();
   const id = Number(formData.get("id"));

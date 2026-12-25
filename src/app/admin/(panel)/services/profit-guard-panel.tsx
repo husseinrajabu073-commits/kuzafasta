@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { ShieldAlert, ShieldCheck, RefreshCw, Loader2 } from "lucide-react";
-import { repriceRiskServicesAction, savePricingConfigAction } from "@/app/admin/actions";
+import { ShieldAlert, ShieldCheck, Loader2 } from "lucide-react";
+import { savePricingConfigAction } from "@/app/admin/actions";
 import { FormMessage } from "@/components/form-message";
 import { formatTZS } from "@/lib/format";
 import type { PricingConfig } from "@/lib/pricing-guard";
@@ -20,10 +20,6 @@ export function ProfitGuardPanel({
   japConnected: boolean;
 }) {
   const [saveState, saveAction, saving] = useActionState(savePricingConfigAction, initialState);
-  const [repriceState, repriceAction, repricing] = useActionState(
-    async () => repriceRiskServicesAction(),
-    initialState,
-  );
 
   const atRisk = counts.loss + counts.low;
 
@@ -49,13 +45,13 @@ export function ProfitGuardPanel({
               </h2>
               {config.autoSyncPrices && (
                 <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                  Auto-Sync Imewashwa
+                  Inajichakata Yenyewe
                 </span>
               )}
             </div>
             <p className="mt-0.5 text-xs text-slate-600">
-              Bei za JAP zikipanda au kushuka, bei za wateja zinasasishwa kiotomatiki (`1 USD = {formatTZS(config.usdToTzs)}`)
-              ili oda zisisimame na faida ibaki pale pale (angalau <span className="font-bold">{config.minProfitPct}%</span>).
+              Mfumo husawazisha bei za wateja (Front na API) kiotomatiki bila kumtegemea Admin (`1 USD = {formatTZS(config.usdToTzs)}`),
+              ukilinda angalau <span className="font-bold">{config.minProfitPct}%</span> ya faida.
             </p>
           </div>
         </div>
@@ -162,7 +158,7 @@ export function ProfitGuardPanel({
               defaultChecked={config.autoSyncPrices}
               className="mt-0.5 h-4 w-4 accent-emerald-600"
             />
-            <span>Auto-Sync bei (Front & API)</span>
+            <span>Auto-Sync bei (Front &amp; API)</span>
           </label>
         </div>
 
@@ -174,30 +170,6 @@ export function ProfitGuardPanel({
       </form>
 
       <FormMessage error={saveState?.error} message={saveState?.message} />
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300/70 bg-white/60 p-3.5 text-xs">
-        <div className="text-slate-700">
-          {atRisk > 0 ? (
-            <>
-              Kuna huduma <span className="font-bold text-amber-800">{atRisk}</span> ziko chini ya faida lengwa.
-            </>
-          ) : (
-            "Unaweza pia kusawazisha bei zote na soko la sasa la JAP papo hapo."
-          )}
-        </div>
-        <form action={repriceAction}>
-          <button
-            type="submit"
-            disabled={repricing}
-            className="inline-flex items-center gap-1.5 rounded-full bg-slate-950 px-4 py-2 font-bold text-white transition hover:bg-slate-800"
-          >
-            {repricing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-            Sawazisha Bei Sasa
-          </button>
-        </form>
-      </div>
-
-      <FormMessage error={repriceState?.error} message={repriceState?.message} />
     </div>
   );
 }
