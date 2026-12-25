@@ -9,13 +9,33 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
 
+  const rawRef = request.nextUrl.searchParams.get("ref") ?? "";
+  const cleanRef = rawRef
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "")
+    .slice(0, 32);
+
+  const attachRefCookie = (res: NextResponse) => {
+    if (cleanRef.length >= 2) {
+      res.cookies.set("kuzafasta_ref", cleanRef, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+    return res;
+  };
+
   const redirectTo = (to: string) => {
     const target = request.nextUrl.clone();
     target.pathname = to;
     target.search = "";
     const res = NextResponse.redirect(target);
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
-    return res;
+    return attachRefCookie(res);
   };
 
   // Ulinzi wa Admin Panel (kupitia signed HttpOnly passcode cookie pekee)
@@ -63,5 +83,5 @@ export async function updateSession(request: NextRequest) {
     return redirectTo("/dashboard");
   }
 
-  return response;
+  return attachRefCookie(response);
 }

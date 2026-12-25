@@ -11,6 +11,7 @@ const NAV: NavItem[] = [
   { href: "/admin/services", label: "Huduma", icon: "services" },
   { href: "/admin/orders", label: "Oda Zote", icon: "allorders" },
   { href: "/admin/payments", label: "Malipo", icon: "payments" },
+  { href: "/admin/affiliates", label: "Affiliate", icon: "affiliate" },
   { href: "/", label: "Rudi Mwanzo", icon: "dashboard" },
 ];
 

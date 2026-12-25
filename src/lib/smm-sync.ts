@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/utils/supabase/admin";
+import { processAffiliateCommissionForOrder } from "@/lib/affiliate";
 import { getSmmOrderStatuses, isSmmConfigured, mapSmmStatus } from "@/lib/smm";
 import { getPresssoPaymentStatus, isPresssoConfigured } from "@/lib/pressopay";
 import {
@@ -57,7 +58,12 @@ export async function syncOpenOrders(opts?: { userId?: string; maxAgeMs?: number
           p_status: mapped,
           p_remains: Number.isFinite(remains) ? remains : null,
         });
-        if (!rpcErr) updated++;
+        if (!rpcErr) {
+          updated++;
+          if (mapped === "completed") {
+            await processAffiliateCommissionForOrder(o.id).catch(() => null);
+          }
+        }
       }
     } catch {
       // Ignore transient upstream errors on background sync

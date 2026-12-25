@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { applyReferralForNewUser, ensureUserReferralCode } from "@/lib/affiliate";
 
 // Supabase inarudisha mtumiaji hapa baada ya kuingia kwa Google au kuthibitisha email
 export async function GET(request: NextRequest) {
@@ -50,6 +51,11 @@ export async function GET(request: NextRequest) {
             .update({ full_name: metaName, email: existing.email || user.email || null })
             .eq("id", user.id);
         }
+
+        await Promise.all([
+          ensureUserReferralCode(user.id, metaName).catch(() => null),
+          applyReferralForNewUser(user.id).catch(() => null),
+        ]);
       }
 
       return NextResponse.redirect(`${baseUrl}${next}`);

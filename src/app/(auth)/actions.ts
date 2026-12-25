@@ -6,6 +6,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/env";
 import { isValidTzPhone, normalizeTzPhone, phoneToAuthEmail } from "@/lib/phone";
 import { hashPin, isValidPin, verifyPin } from "@/lib/pin";
+import { applyReferralForNewUser, ensureUserReferralCode } from "@/lib/affiliate";
 import {
   clearThrottle,
   getRequestIp,
@@ -203,7 +204,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   const authEmail = phoneToAuthEmail(phone);
   const pinHash = hashPin(pin);
 
-  const { error: createErr } = await admin.auth.admin.createUser({
+  const { data: createdData, error: createErr } = await admin.auth.admin.createUser({
     email: authEmail,
     email_confirm: true,
     app_metadata: {
@@ -222,6 +223,13 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
       return { error: "Namba hii ya simu tayari imesajiliwa. Ingia badala yake." };
     }
     return { error: createErr.message };
+  }
+
+  if (createdData.user?.id) {
+    await Promise.all([
+      ensureUserReferralCode(createdData.user.id, username).catch(() => null),
+      applyReferralForNewUser(createdData.user.id, null, phone).catch(() => null),
+    ]);
   }
 
   const err = await signInByEmailWithoutPassword(authEmail);

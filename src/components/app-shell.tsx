@@ -19,6 +19,7 @@ import {
   LogOut,
   User,
   Code2,
+  Gift,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -40,6 +41,7 @@ const ICONS: Record<string, LucideIcon> = {
   admin: ShieldCheck,
   profile: User,
   api: Code2,
+  affiliate: Gift,
 };
 
 export type NavItem = {

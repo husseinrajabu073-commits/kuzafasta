@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearAdminSession, getAdminDb } from "@/lib/admin-auth";
+import { processAffiliateCommissionForOrder } from "@/lib/affiliate";
 import { hashPin, isValidPin } from "@/lib/pin";
 import {
   savePricingConfig,
@@ -76,6 +77,22 @@ export async function updateOrderStatusAction(formData: FormData) {
   const remainsRaw = formData.get("remains");
   const remains = remainsRaw ? Number(remainsRaw) : null;
   await db.rpc("admin_update_order_status", { p_order_id: id, p_status: status, p_remains: remains });
+  if (status === "completed") {
+    await processAffiliateCommissionForOrder(id).catch(() => null);
+  }
+  refresh();
+}
+
+export async function reviewAffiliatePayoutAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id"));
+  const approve = formData.get("approve") === "1";
+  const note = String(formData.get("note") ?? "").trim() || null;
+  await db.rpc("admin_review_affiliate_payout", {
+    p_payout_id: id,
+    p_approve: approve,
+    p_note: note,
+  });
   refresh();
 }
 

@@ -6,7 +6,33 @@ export type Profile = {
   avatar_url?: string | null;
   role: "user" | "admin";
   balance: number;
+  referral_code?: string | null;
+  referred_by?: string | null;
+  affiliate_balance?: number;
   created_at: string;
+};
+
+export type AffiliateCommission = {
+  id: number;
+  referrer_id: string;
+  referred_user_id: string;
+  order_id: number;
+  order_cost: number;
+  rate_pct: number;
+  amount: number;
+  created_at: string;
+};
+
+export type AffiliatePayout = {
+  id: number;
+  user_id: string;
+  type: "transfer" | "withdraw";
+  amount: number;
+  phone: string | null;
+  status: "pending" | "completed" | "rejected";
+  note: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type Service = {
