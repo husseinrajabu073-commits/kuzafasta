@@ -17,6 +17,12 @@ export default function AffiliatePage() {
         <h1 className="text-2xl font-extrabold text-slate-950">
           <Bi sw="Alika & Pata 5% (Affiliate)" en="Affiliate Program (5%)" />
         </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          <Bi
+            sw="Alika wateja wapya, vuna 5% ya kila oda yao iliyokamilika, na simamia salio lako la kamisheni hapa."
+            en="Refer new customers, earn 5% on every completed order they place, and manage your separate commission balance here."
+          />
+        </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
         <AffiliateLoader />
