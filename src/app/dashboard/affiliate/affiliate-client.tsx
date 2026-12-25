@@ -41,12 +41,8 @@ export function AffiliateClient({
   const { lang } = useLanguage();
   const isEn = lang === "en";
   const [copied, setCopied] = useState(false);
-  const [transferAmountRaw, setTransferAmountRaw] = useState(
-    affiliateBalance >= 500 ? String(Math.floor(affiliateBalance)) : "",
-  );
-  const [withdrawAmountRaw, setWithdrawAmountRaw] = useState(
-    affiliateBalance >= 10000 ? String(Math.floor(affiliateBalance)) : "",
-  );
+  const [transferAmountRaw, setTransferAmountRaw] = useState("");
+  const [withdrawAmountRaw, setWithdrawAmountRaw] = useState("");
 
   const transferNum = Number(transferAmountRaw || 0);
   const withdrawNum = Number(withdrawAmountRaw || 0);
@@ -159,7 +155,7 @@ export function AffiliateClient({
       {/* 2. Vitendo vya Salio la Kamisheni: Hamishia Wallet AU Omba Kutoa kupitia Admin */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Form 1: Hamishia kwenye Wallet ya Kuzafasta */}
-        <form action={transferAction} className="card space-y-4">
+        <form action={transferAction} autoComplete="off" className="card space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-700">
               <ArrowRightLeft className="h-4 w-4" />
@@ -182,14 +178,16 @@ export function AffiliateClient({
             </label>
             <input
               id="transfer-amount"
-              name="amount"
-              type="number"
-              min={500}
-              step={100}
+              name="transfer_tzs"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              data-lpignore="true"
+              data-form-type="other"
               required
               value={transferAmountRaw}
-              onChange={(e) => setTransferAmountRaw(e.target.value)}
-              placeholder="500"
+              onChange={(e) => setTransferAmountRaw(e.target.value.replace(/[^0-9]/g, ""))}
+              placeholder={isEn ? "Type amount..." : "Andika kiasi..."}
               className="input"
             />
             {transferInsufficient && (
@@ -216,7 +214,7 @@ export function AffiliateClient({
         </form>
 
         {/* Form 2: Omba Kutoa Pesa kupitia Admin */}
-        <form action={withdrawAction} className="card space-y-4">
+        <form action={withdrawAction} autoComplete="off" className="card space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-950 text-emerald-400">
               <Banknote className="h-4 w-4" />
@@ -240,14 +238,16 @@ export function AffiliateClient({
               </label>
               <input
                 id="withdraw-amount"
-                name="amount"
-                type="number"
-                min={10000}
-                step={500}
+                name="withdraw_tzs"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                data-lpignore="true"
+                data-form-type="other"
                 required
                 value={withdrawAmountRaw}
-                onChange={(e) => setWithdrawAmountRaw(e.target.value)}
-                placeholder="10000"
+                onChange={(e) => setWithdrawAmountRaw(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder={isEn ? "Type amount..." : "Andika kiasi..."}
                 className="input"
               />
             </div>
@@ -259,6 +259,7 @@ export function AffiliateClient({
                 id="withdraw-phone"
                 name="phone"
                 type="tel"
+                autoComplete="off"
                 required
                 defaultValue={defaultPhone}
                 placeholder="0712345678"

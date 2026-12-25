@@ -12,7 +12,7 @@ export async function transferAffiliateAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const amount = Math.round(Number(formData.get("amount") ?? 0));
+  const amount = Math.round(Number(formData.get("transfer_tzs") ?? formData.get("amount") ?? 0));
   if (!Number.isFinite(amount) || amount < MIN_AFFILIATE_TRANSFER_TZS) {
     return { error: `Kiasi cha chini kuhamishia wallet ni TZS ${MIN_AFFILIATE_TRANSFER_TZS}.` };
   }
@@ -64,7 +64,7 @@ export async function withdrawAffiliateAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const amount = Math.round(Number(formData.get("amount") ?? 0));
+  const amount = Math.round(Number(formData.get("withdraw_tzs") ?? formData.get("amount") ?? 0));
   const rawPhone = String(formData.get("phone") ?? "").trim();
   const phone = normalizeTzPhone(rawPhone);
 
