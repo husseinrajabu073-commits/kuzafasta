@@ -9,6 +9,7 @@ import { BULK_DISCOUNT_TIERS, calcBulkDiscount } from "@/lib/discounts";
 import { calcCost, cn, formatNumber, formatTZS } from "@/lib/format";
 import { FormMessage } from "@/components/form-message";
 import { PlatformIcon } from "@/components/platform-icon";
+import { useLanguage } from "@/components/language-provider";
 import type { Service } from "@/lib/types";
 
 export function NewOrderForm({
@@ -21,6 +22,8 @@ export function NewOrderForm({
   maxDiscountByServiceId?: Record<number, number>;
 }) {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isEn = lang === "en";
   const available = PLATFORMS.filter((p) => services.some((s) => s.platform === p.id));
   const [platform, setPlatform] = useState(available[0]?.id ?? "instagram");
   const platformServices = useMemo(() => services.filter((s) => s.platform === platform), [services, platform]);
@@ -64,8 +67,16 @@ export function NewOrderForm({
     e.preventDefault();
     if (!service) return;
     setResult({});
-    if (!qtyValid) return setResult({ error: `Idadi lazima iwe kati ya ${formatNumber(service.min_quantity)} na ${formatNumber(service.max_quantity)}.` });
-    if (!enough) return setResult({ error: "Salio halitoshi. Weka salio kwanza." });
+    if (!qtyValid)
+      return setResult({
+        error: isEn
+          ? `Quantity must be between ${formatNumber(service.min_quantity)} and ${formatNumber(service.max_quantity)}.`
+          : `Idadi lazima iwe kati ya ${formatNumber(service.min_quantity)} na ${formatNumber(service.max_quantity)}.`,
+      });
+    if (!enough)
+      return setResult({
+        error: isEn ? "Insufficient balance. Add funds first." : "Salio halitoshi. Weka salio kwanza.",
+      });
 
     setPending(true);
     try {
@@ -108,7 +119,7 @@ export function NewOrderForm({
       <div className="card space-y-5 lg:col-span-3">
         {/* Platform */}
         <div>
-          <label className="label">1. Chagua Mtandao</label>
+          <label className="label">{isEn ? "1. Select Platform" : "1. Chagua Mtandao"}</label>
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
             {available.map((p) => (
               <button
@@ -131,11 +142,11 @@ export function NewOrderForm({
 
         {/* Service */}
         <div>
-          <label className="label" htmlFor="service">2. Chagua Huduma</label>
+          <label className="label" htmlFor="service">{isEn ? "2. Select Service" : "2. Chagua Huduma"}</label>
           <select id="service" className="input" value={service?.id ?? ""} onChange={(e) => chooseService(Number(e.target.value))}>
             {platformServices.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} — Kuanzia {formatTZS(calcCost(Number(s.rate_per_1000), s.min_quantity))} ({formatNumber(s.min_quantity)}) • {formatTZS(s.rate_per_1000)} kwa 1,000
+                {s.name} — {isEn ? "From" : "Kuanzia"} {formatTZS(calcCost(Number(s.rate_per_1000), s.min_quantity))} ({formatNumber(s.min_quantity)}) • {formatTZS(s.rate_per_1000)} / 1,000
               </option>
             ))}
           </select>
@@ -143,15 +154,15 @@ export function NewOrderForm({
             <div className="neu-inset mt-3 p-4 text-sm">
               <div className="flex items-start gap-2 text-slate-700">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <span>{service.description || "Hakuna maelezo."}</span>
+                <span>{service.description || (isEn ? "No description." : "Hakuna maelezo.")}</span>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
                 <Mini
-                  label={`Anza na (${formatNumber(service.min_quantity)})`}
+                  label={`${isEn ? "Start from" : "Anza na"} (${formatNumber(service.min_quantity)})`}
                   value={formatTZS(calcCost(Number(service.rate_per_1000), service.min_quantity))}
                 />
-                <Mini label="Kwa 1,000" value={formatTZS(service.rate_per_1000)} />
-                <Mini label="Ukomo (Juu)" value={formatNumber(service.max_quantity)} />
+                <Mini label={isEn ? "Per 1,000" : "Kwa 1,000"} value={formatTZS(service.rate_per_1000)} />
+                <Mini label={isEn ? "Max Limit" : "Ukomo (Juu)"} value={formatNumber(service.max_quantity)} />
               </div>
             </div>
           )}
@@ -159,22 +170,26 @@ export function NewOrderForm({
 
         {/* Link */}
         <div>
-          <label className="label" htmlFor="link">3. Link (Profile / Post / Video)</label>
+          <label className="label" htmlFor="link">{isEn ? "3. Link (Profile / Post / Video)" : "3. Link (Profile / Post / Video)"}</label>
           <input
             id="link"
             type="url"
             required
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="https://www.instagram.com/jina_lako"
+            placeholder="https://www.instagram.com/username"
             className="input"
           />
-          <p className="mt-1.5 text-xs text-slate-500">Hakikisha akaunti iko Public. Hatuhitaji password yako.</p>
+          <p className="mt-1.5 text-xs text-slate-500">
+            {isEn
+              ? "Make sure your account is Public. We never ask for your password."
+              : "Hakikisha akaunti iko Public. Hatuhitaji password yako."}
+          </p>
         </div>
 
         {/* Quantity */}
         <div>
-          <label className="label" htmlFor="quantity">4. Idadi unayohitaji</label>
+          <label className="label" htmlFor="quantity">{isEn ? "4. Quantity" : "4. Idadi unayohitaji"}</label>
           <input
             id="quantity"
             type="number"
@@ -247,27 +262,27 @@ export function NewOrderForm({
       {/* Summary */}
       <div className="lg:col-span-2">
         <div className="card sticky top-20 space-y-4">
-          <h3 className="font-bold text-slate-950">Muhtasari wa Oda</h3>
-          <Row label="Huduma" value={service?.name ?? "-"} />
-          <Row label="Idadi" value={formatNumber(quantity || 0)} />
+          <h3 className="font-bold text-slate-950">{isEn ? "Order Summary" : "Muhtasari wa Oda"}</h3>
+          <Row label={isEn ? "Service" : "Huduma"} value={service?.name ?? "-"} />
+          <Row label={isEn ? "Quantity" : "Idadi"} value={formatNumber(quantity || 0)} />
           {quote.discountPct > 0 && (
             <>
               <div className="flex items-start justify-between gap-3 text-sm">
-                <span className="text-slate-500">Bei ya Kawaida</span>
+                <span className="text-slate-500">{isEn ? "Regular Price" : "Bei ya Kawaida"}</span>
                 <span className="text-slate-400 line-through">{formatTZS(quote.originalCost)}</span>
               </div>
               <div className="flex items-center justify-between gap-3 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                <span>Punguzo la Wingi (-{quote.discountPct}%)</span>
-                <span>Okoa {formatTZS(quote.savedTzs)}</span>
+                <span>{isEn ? `Bulk Discount (-${quote.discountPct}%)` : `Punguzo la Wingi (-${quote.discountPct}%)`}</span>
+                <span>{isEn ? `Save ${formatTZS(quote.savedTzs)}` : `Okoa ${formatTZS(quote.savedTzs)}`}</span>
               </div>
             </>
           )}
           <div className="border-t border-slate-300/70 pt-4">
-            <div className="text-xs font-medium text-slate-500">Jumla ya Gharama</div>
+            <div className="text-xs font-medium text-slate-500">{isEn ? "Total Cost" : "Jumla ya Gharama"}</div>
             <div className="text-3xl font-black text-emerald-700">{formatTZS(cost)}</div>
           </div>
           <div className={cn("flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium", enough ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900")}>
-            <span className="flex items-center gap-1.5"><Wallet className="h-4 w-4" /> Salio lako</span>
+            <span className="flex items-center gap-1.5"><Wallet className="h-4 w-4" /> {isEn ? "Your Balance" : "Salio lako"}</span>
             <span className="font-bold">{formatTZS(balance)}</span>
           </div>
 
@@ -276,11 +291,11 @@ export function NewOrderForm({
           {enough ? (
             <button type="submit" disabled={pending || !qtyValid || !link} className="btn-primary w-full">
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
-              {pending ? "Inatuma oda..." : "Weka Oda"}
+              {pending ? (isEn ? "Submitting order..." : "Inatuma oda...") : isEn ? "Place Order" : "Weka Oda"}
             </button>
           ) : (
             <Link href="/dashboard/add-funds" className="btn-primary w-full">
-              <Wallet className="h-4 w-4" /> Weka Salio Kwanza
+              <Wallet className="h-4 w-4" /> {isEn ? "Add Funds First" : "Weka Salio Kwanza"}
             </Link>
           )}
         </div>

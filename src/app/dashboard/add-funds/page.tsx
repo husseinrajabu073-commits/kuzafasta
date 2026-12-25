@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/utils/supabase/server";
 import { isMobileMoneyTzPhone, normalizeTzPhone } from "@/lib/phone";
 import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
+import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { TxStatusBadge } from "@/components/status-badge";
 import { PAYMENT_METHODS } from "@/lib/constants";
@@ -16,8 +17,15 @@ export default function AddFundsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-950">Weka Salio</h1>
-        <p className="mt-1 text-sm text-slate-600">Ongeza pesa kwenye wallet yako kwa Mobile Money.</p>
+        <h1 className="text-2xl font-extrabold text-slate-950">
+          <Bi sw="Weka Salio" en="Add Funds" />
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          <Bi
+            sw="Ongeza pesa kwenye wallet yako kwa Mobile Money."
+            en="Top up your wallet using Mobile Money."
+          />
+        </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
         <DepositLoader />
@@ -70,44 +78,52 @@ async function DepositLoader() {
       }
     : null;
 
-  const typeLabel: Record<string, string> = {
-    deposit: "Amana",
-    order: "Oda",
-    refund: "Marejesho",
-    adjustment: "Marekebisho",
+  const typeLabel: Record<string, { sw: string; en: string }> = {
+    deposit: { sw: "Amana", en: "Deposit" },
+    order: { sw: "Oda", en: "Order" },
+    refund: { sw: "Marejesho", en: "Refund" },
+    adjustment: { sw: "Marekebisho", en: "Adjustment" },
   };
 
   return (
     <>
       <DepositForm initialCheckout={initialCheckout} defaultPhone={defaultPhone} />
       <div>
-        <h2 className="mb-3 text-lg font-bold text-slate-950">Historia ya Miamala</h2>
+        <h2 className="mb-3 text-lg font-bold text-slate-950">
+          <Bi sw="Historia ya Miamala" en="Transaction History" />
+        </h2>
       {txs.length === 0 ? (
-        <div className="card py-10 text-center text-sm text-slate-500">Hakuna miamala bado.</div>
+        <div className="card py-10 text-center text-sm text-slate-500">
+          <Bi sw="Hakuna miamala bado." en="No transactions yet." />
+        </div>
       ) : (
         <div className="card overflow-hidden !p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Aina</th>
-                  <th className="px-4 py-3">Njia</th>
+                  <th className="px-4 py-3"><Bi sw="Aina" en="Type" /></th>
+                  <th className="px-4 py-3"><Bi sw="Njia" en="Method" /></th>
                   <th className="px-4 py-3">Transaction ID</th>
-                  <th className="px-4 py-3">Kiasi</th>
+                  <th className="px-4 py-3"><Bi sw="Kiasi" en="Amount" /></th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Tarehe</th>
+                  <th className="px-4 py-3"><Bi sw="Tarehe" en="Date" /></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70">
                 {txs.map((t) => (
                   <tr key={t.id} className="hover:bg-white/40">
-                    <td className="px-4 py-3 font-medium text-slate-950">{typeLabel[t.type] ?? t.type}</td>
+                    <td className="px-4 py-3 font-medium text-slate-950">
+                      {typeLabel[t.type] ? <Bi sw={typeLabel[t.type].sw} en={typeLabel[t.type].en} /> : t.type}
+                    </td>
                     <td className="px-4 py-3 text-slate-600">
-                      {t.method === "pressopay"
-                        ? "Lipa kwa Simu (Kuu)"
-                        : t.method === "harakapay"
-                          ? "Lipa kwa Simu (Mbadala)"
-                          : PAYMENT_METHODS.find((m) => m.id === t.method)?.name ?? (t.method === "admin" ? "Admin" : "-")}
+                      {t.method === "pressopay" ? (
+                        <Bi sw="Lipa kwa Simu (Kuu)" en="Mobile Money (Primary)" />
+                      ) : t.method === "harakapay" ? (
+                        <Bi sw="Lipa kwa Simu (Mbadala)" en="Mobile Money (Backup)" />
+                      ) : (
+                        PAYMENT_METHODS.find((m) => m.id === t.method)?.name ?? (t.method === "admin" ? "Admin" : "-")
+                      )}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-500">{t.reference ?? (t.order_id ? `Oda #${t.order_id}` : "-")}</td>
                     <td className={`px-4 py-3 font-bold ${Number(t.amount) >= 0 ? "text-emerald-700" : "text-rose-700"}`}>

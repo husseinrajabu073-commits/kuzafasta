@@ -4,10 +4,13 @@ import { useActionState, useState } from "react";
 import { Eye, EyeOff, KeyRound, Loader2, Save, Trash2 } from "lucide-react";
 import { FormMessage } from "@/components/form-message";
 import { ImageUploader } from "@/components/image-uploader";
+import { useLanguage } from "@/components/language-provider";
 import { changePinAction, deleteAccountAction, updateProfileAction } from "./actions";
 import type { Profile } from "@/lib/types";
 
 export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boolean }) {
+  const { lang } = useLanguage();
+  const isEn = lang === "en";
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? "");
   const [profileState, profileAction, profilePending] = useActionState(updateProfileAction, null);
   const [pinState, pinAction, pinPending] = useActionState(changePinAction, null);
@@ -21,9 +24,9 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
         <input type="hidden" name="avatar_url" value={avatarUrl} />
 
         <div>
-          <label className="label">Picha ya Wasifu</label>
+          <label className="label">{isEn ? "Profile Photo" : "Picha ya Wasifu"}</label>
           <ImageUploader
-            label="Pakia Picha Mpya"
+            label={isEn ? "Upload New Photo" : "Pakia Picha Mpya"}
             initialUrl={avatarUrl}
             onUploaded={(url) => setAvatarUrl(url)}
           />
@@ -42,7 +45,7 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
         </div>
 
         <div>
-          <label className="label" htmlFor="phone">Namba ya Simu</label>
+          <label className="label" htmlFor="phone">{isEn ? "Phone Number" : "Namba ya Simu"}</label>
           <input
             id="phone"
             name="phone"
@@ -57,7 +60,9 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
 
         <button type="submit" disabled={profilePending} className="btn-primary">
           {profilePending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {profilePending ? "Inahifadhi..." : "Hifadhi Wasifu"}
+          {profilePending
+            ? isEn ? "Saving..." : "Inahifadhi..."
+            : isEn ? "Save Profile" : "Hifadhi Wasifu"}
         </button>
       </form>
 
@@ -70,15 +75,19 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
             </span>
             <div>
               <h2 className="text-base font-extrabold text-slate-950">
-                {hasPin ? "Badilisha PIN ya Kuingia" : "Weka PIN ya Kuingia"}
+                {hasPin
+                  ? isEn ? "Change Login PIN" : "Badilisha PIN ya Kuingia"
+                  : isEn ? "Set Login PIN" : "Weka PIN ya Kuingia"}
               </h2>
-              <p className="text-xs text-slate-500">Tumia tarakimu 4 za namba kulinda akaunti yako.</p>
+              <p className="text-xs text-slate-500">
+                {isEn ? "Use 4 digits to protect your account." : "Tumia tarakimu 4 za namba kulinda akaunti yako."}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setShowPin((v) => !v)}
-            aria-label={showPin ? "Ficha PIN" : "Onyesha PIN"}
+            aria-label={showPin ? (isEn ? "Hide PIN" : "Ficha PIN") : isEn ? "Show PIN" : "Onyesha PIN"}
             className="text-xs font-semibold text-slate-600 hover:text-slate-950"
           >
             {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -87,7 +96,7 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
 
         {hasPin && (
           <div>
-            <label className="label" htmlFor="current_pin">PIN ya Sasa</label>
+            <label className="label" htmlFor="current_pin">{isEn ? "Current PIN" : "PIN ya Sasa"}</label>
             <input
               id="current_pin"
               name="current_pin"
@@ -104,7 +113,7 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="new_pin">PIN Mpya (Tarakimu 4)</label>
+            <label className="label" htmlFor="new_pin">{isEn ? "New PIN (4 Digits)" : "PIN Mpya (Tarakimu 4)"}</label>
             <input
               id="new_pin"
               name="new_pin"
@@ -118,7 +127,7 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
             />
           </div>
           <div>
-            <label className="label" htmlFor="confirm_pin">Thibitisha PIN Mpya</label>
+            <label className="label" htmlFor="confirm_pin">{isEn ? "Confirm New PIN" : "Thibitisha PIN Mpya"}</label>
             <input
               id="confirm_pin"
               name="confirm_pin"
@@ -137,7 +146,11 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
 
         <button type="submit" disabled={pinPending} className="btn-primary">
           {pinPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-          {pinPending ? "Inasasisha PIN..." : hasPin ? "Badilisha PIN" : "Weka PIN"}
+          {pinPending
+            ? isEn ? "Updating PIN..." : "Inasasisha PIN..."
+            : hasPin
+              ? isEn ? "Change PIN" : "Badilisha PIN"
+              : isEn ? "Set PIN" : "Weka PIN"}
         </button>
       </form>
 
@@ -148,16 +161,18 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
             <Trash2 className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-base font-extrabold text-rose-950">Futa Akaunti</h2>
+            <h2 className="text-base font-extrabold text-rose-950">{isEn ? "Delete Account" : "Futa Akaunti"}</h2>
             <p className="text-xs text-rose-800">
-              Ukifuta akaunti yako, taarifa zako zote, salio lililobaki, na historia ya oda zitafutwa kabisa na haziwezi kurudishwa.
+              {isEn
+                ? "Deleting your account permanently erases your data, remaining balance, and order history."
+                : "Ukifuta akaunti yako, taarifa zako zote, salio lililobaki, na historia ya oda zitafutwa kabisa na haziwezi kurudishwa."}
             </p>
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="confirm_word">Andika neno FUTA kuthibitisha</label>
+            <label className="label" htmlFor="confirm_word">{isEn ? "Type FUTA to confirm" : "Andika neno FUTA kuthibitisha"}</label>
             <input
               id="confirm_word"
               name="confirm_word"
@@ -169,7 +184,7 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
           </div>
           {hasPin && (
             <div>
-              <label className="label" htmlFor="delete_pin">Weka PIN yako</label>
+              <label className="label" htmlFor="delete_pin">{isEn ? "Enter your PIN" : "Weka PIN yako"}</label>
               <input
                 id="delete_pin"
                 name="pin"
@@ -193,7 +208,9 @@ export function ProfileForm({ profile, hasPin }: { profile: Profile; hasPin: boo
           className="inline-flex items-center justify-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-60"
         >
           {deletePending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-          {deletePending ? "Inafuta akaunti..." : "Futa Akaunti Kabisa"}
+          {deletePending
+            ? isEn ? "Deleting account..." : "Inafuta akaunti..."
+            : isEn ? "Delete Account Forever" : "Futa Akaunti Kabisa"}
         </button>
       </form>
     </div>

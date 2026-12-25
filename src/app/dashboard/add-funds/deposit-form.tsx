@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn, formatTZS } from "@/lib/format";
 import { FormMessage } from "@/components/form-message";
+import { useLanguage } from "@/components/language-provider";
 
 const QUICK = [5000, 10000, 20000, 50000, 100000];
 
@@ -60,6 +61,8 @@ function UssdGatewayForm({
   defaultPhone?: string;
 }) {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isEn = lang === "en";
   const [amount, setAmount] = useState<number>(initialCheckout?.amount ?? 10000);
   const [phone, setPhone] = useState(initialCheckout?.phone || defaultPhone);
   const [submitting, setSubmitting] = useState(false);
@@ -185,18 +188,22 @@ function UssdGatewayForm({
       <div className="card space-y-5 lg:col-span-3">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-            <Zap className="h-3.5 w-3.5" /> {gateway.badge}
+            <Zap className="h-3.5 w-3.5" /> {isEn ? "Instant • USSD Push" : gateway.badge}
           </span>
           <h2 className="mt-3 text-lg font-bold text-slate-950">
-            Lipa kwa Simu Yako ({gateway.name})
+            {isEn ? "Pay with Mobile Money" : `Lipa kwa Simu Yako (${gateway.name})`}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">{gateway.subtitle}</p>
+          <p className="mt-1 text-sm text-slate-600">
+            {isEn
+              ? "Works with M-Pesa, Mixx by Yas, Airtel Money & HaloPesa. You will receive a PIN prompt directly on your phone."
+              : gateway.subtitle}
+          </p>
         </div>
 
         {!checkout ? (
           <form onSubmit={startCheckout} className="space-y-4">
             <div>
-              <label className="label" htmlFor="gw-amount">1. Kiasi (TZS)</label>
+              <label className="label" htmlFor="gw-amount">{isEn ? "1. Amount (TZS)" : "1. Kiasi (TZS)"}</label>
               <input
                 id="gw-amount"
                 type="number"
@@ -227,7 +234,7 @@ function UssdGatewayForm({
             </div>
 
             <div>
-              <label className="label" htmlFor="gw-phone">2. Namba ya Simu ya Kulipia</label>
+              <label className="label" htmlFor="gw-phone">{isEn ? "2. Mobile Money Phone Number" : "2. Namba ya Simu ya Kulipia"}</label>
               <input
                 id="gw-phone"
                 type="tel"
@@ -238,7 +245,9 @@ function UssdGatewayForm({
                 className="input"
               />
               <p className="mt-1.5 text-xs text-slate-500">
-                Hakikisha simu hii iko karibu na ina salio la {formatTZS(amount)}.
+                {isEn
+                  ? `Make sure this phone is nearby with at least ${formatTZS(amount)}.`
+                  : `Hakikisha simu hii iko karibu na ina salio la ${formatTZS(amount)}.`}
               </p>
             </div>
 
@@ -246,7 +255,13 @@ function UssdGatewayForm({
 
             <button type="submit" disabled={submitting} className="btn-primary w-full">
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-              {submitting ? "Inatuma ombi kwenye simu..." : `Lipa Sasa (${formatTZS(amount)})`}
+              {submitting
+                ? isEn
+                  ? "Sending prompt to phone..."
+                  : "Inatuma ombi kwenye simu..."
+                : isEn
+                  ? `Pay Now (${formatTZS(amount)})`
+                  : `Lipa Sasa (${formatTZS(amount)})`}
             </button>
           </form>
         ) : (
@@ -341,13 +356,22 @@ function UssdGatewayForm({
 
       <div className="lg:col-span-2">
         <div className="card sticky top-20 space-y-4">
-          <h3 className="font-bold text-slate-950">Inavyofanya Kazi</h3>
-          <ol className="space-y-3 text-sm text-slate-600">
-            <Step n={1}>Chagua kiasi unachotaka kuweka (kuanzia TZS 1,000).</Step>
-            <Step n={2}>Weka namba yako ya simu (M-Pesa, Mixx by Yas, Airtel au HaloPesa).</Step>
-            <Step n={3}>Bonyeza <b className="text-slate-950">Lipa Sasa</b> na uthibitishe kwa PIN kwenye simu yako.</Step>
-            <Step n={4}>Salio linaongezwa papo hapo kwenye wallet yako.</Step>
-          </ol>
+          <h3 className="font-bold text-slate-950">{isEn ? "How It Works" : "Inavyofanya Kazi"}</h3>
+          {isEn ? (
+            <ol className="space-y-3 text-sm text-slate-600">
+              <Step n={1}>Choose the deposit amount (minimum TZS 1,000).</Step>
+              <Step n={2}>Enter your mobile money number (M-Pesa, Mixx by Yas, Airtel or HaloPesa).</Step>
+              <Step n={3}>Click <b className="text-slate-950">Pay Now</b> and confirm with your PIN on your phone.</Step>
+              <Step n={4}>Your wallet balance is credited automatically.</Step>
+            </ol>
+          ) : (
+            <ol className="space-y-3 text-sm text-slate-600">
+              <Step n={1}>Chagua kiasi unachotaka kuweka (kuanzia TZS 1,000).</Step>
+              <Step n={2}>Weka namba yako ya simu (M-Pesa, Mixx by Yas, Airtel au HaloPesa).</Step>
+              <Step n={3}>Bonyeza <b className="text-slate-950">Lipa Sasa</b> na uthibitishe kwa PIN kwenye simu yako.</Step>
+              <Step n={4}>Salio linaongezwa papo hapo kwenye wallet yako.</Step>
+            </ol>
+          )}
         </div>
       </div>
     </div>

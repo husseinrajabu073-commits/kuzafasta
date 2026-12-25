@@ -1,8 +1,21 @@
+"use client";
+
+import { useLanguage } from "@/components/language-provider";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/constants";
 import { cn } from "@/lib/format";
 
+const ORDER_STATUS_EN: Record<string, string> = {
+  pending: "Pending",
+  in_progress: "In Progress",
+  completed: "Completed",
+  partial: "Partial",
+  cancelled: "Cancelled",
+};
+
 export function StatusBadge({ status }: { status: string }) {
+  const { lang } = useLanguage();
   const s = ORDER_STATUSES[status as OrderStatus] ?? ORDER_STATUSES.pending;
+  const label = lang === "en" ? ORDER_STATUS_EN[status] ?? ORDER_STATUS_EN.pending : s.label;
   return (
     <span
       className={cn(
@@ -10,18 +23,19 @@ export function StatusBadge({ status }: { status: string }) {
         s.className,
       )}
     >
-      {s.label}
+      {label}
     </span>
   );
 }
 
-const TX_STATUS: Record<string, { label: string; className: string }> = {
-  pending: { label: "Inasubiri", className: "bg-amber-100 text-amber-800 ring-amber-300" },
-  completed: { label: "Imekamilika", className: "bg-emerald-100 text-emerald-800 ring-emerald-300" },
-  rejected: { label: "Imekataliwa", className: "bg-rose-100 text-rose-800 ring-rose-300" },
+const TX_STATUS: Record<string, { label: string; labelEn: string; className: string }> = {
+  pending: { label: "Inasubiri", labelEn: "Pending", className: "bg-amber-100 text-amber-800 ring-amber-300" },
+  completed: { label: "Imekamilika", labelEn: "Completed", className: "bg-emerald-100 text-emerald-800 ring-emerald-300" },
+  rejected: { label: "Imekataliwa", labelEn: "Rejected", className: "bg-rose-100 text-rose-800 ring-rose-300" },
 };
 
 export function TxStatusBadge({ status }: { status: string }) {
+  const { lang } = useLanguage();
   const s = TX_STATUS[status] ?? TX_STATUS.pending;
   return (
     <span
@@ -30,7 +44,7 @@ export function TxStatusBadge({ status }: { status: string }) {
         s.className,
       )}
     >
-      {s.label}
+      {lang === "en" ? s.labelEn : s.label}
     </span>
   );
 }

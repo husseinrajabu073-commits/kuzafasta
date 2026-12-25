@@ -8,6 +8,7 @@ import {
   getPricingConfig,
   syncServicePricesWithJap,
 } from "@/lib/pricing-guard";
+import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { ApiManager } from "./api-manager";
 
@@ -17,9 +18,14 @@ export default function ResellerApiPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-950">API ya Wauzaji (Reseller API)</h1>
+        <h1 className="text-2xl font-extrabold text-slate-950">
+          <Bi sw="API ya Wauzaji (Reseller API)" en="Reseller API" />
+        </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Tumia Kuzafasta kama provider wa website yako au panel yako kwa bei zako mwenyewe.
+          <Bi
+            sw="Tumia Kuzafasta kama provider wa website yako au panel yako kwa bei zako mwenyewe."
+            en="Use Kuzafasta as the provider for your own website or SMM panel at your own markup."
+          />
         </p>
       </div>
       <Suspense fallback={<PageSkeleton />}>

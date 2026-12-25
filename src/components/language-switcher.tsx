@@ -11,7 +11,15 @@ const OPTIONS: { code: Lang; label: string; short: string }[] = [
   { code: "en", label: "English", short: "EN" },
 ];
 
-export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
+export function LanguageSwitcher({
+  compact = false,
+  dropUp = false,
+  fullWidth = false,
+}: {
+  compact?: boolean;
+  dropUp?: boolean;
+  fullWidth?: boolean;
+}) {
   const { lang, setLang } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -29,7 +37,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const current = OPTIONS.find((o) => o.code === lang) ?? OPTIONS[0];
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={cn("relative", fullWidth && "w-full")}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -37,16 +45,28 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         aria-label="Chagua lugha / Choose language"
         className={cn(
           "inline-flex items-center gap-1.5 rounded-xl text-sm font-medium text-slate-600 transition hover:bg-white/60 hover:text-slate-950",
-          compact ? "neu-sm !rounded-full px-2.5 py-1.5 text-xs font-bold" : "px-3.5 py-2",
+          compact
+            ? "neu-sm !rounded-full px-2.5 py-1.5 text-xs font-bold"
+            : fullWidth
+              ? "w-full justify-between px-3.5 py-2.5"
+              : "px-3.5 py-2",
         )}
       >
-        <Globe className="h-4 w-4 text-emerald-600" />
-        <span>{compact ? current.short : current.label}</span>
+        <span className="inline-flex items-center gap-2">
+          <Globe className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>{compact ? current.short : current.label}</span>
+        </span>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
       </button>
 
       {open && (
-        <div className="neu absolute right-0 top-full z-50 mt-2 w-36 overflow-hidden !rounded-2xl border border-white/80 bg-[#eef2f6] p-1.5 shadow-xl">
+        <div
+          className={cn(
+            "neu absolute z-50 w-36 overflow-hidden !rounded-2xl border border-white/80 bg-[#eef2f6] p-1.5 shadow-xl",
+            dropUp ? "bottom-full left-0 mb-2" : "right-0 top-full mt-2",
+            fullWidth && "w-full",
+          )}
+        >
           {OPTIONS.map((opt) => {
             const active = opt.code === lang;
             return (

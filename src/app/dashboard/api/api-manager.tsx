@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { FormMessage } from "@/components/form-message";
 import { PlatformIcon } from "@/components/platform-icon";
+import { useLanguage } from "@/components/language-provider";
 import { formatDate, formatNumber, formatTZS } from "@/lib/format";
 import { apiKeyFormAction, type ApiKeyFormState } from "./actions";
 
@@ -48,6 +49,8 @@ export function ApiManager({
   initialCreatedAt: string | null;
   services: ApiServiceRow[];
 }) {
+  const { lang } = useLanguage();
+  const isEn = lang === "en";
   const initialState: ApiKeyFormState = {
     hasKey: initialHasKey,
     apiKey: initialApiKey,
@@ -77,33 +80,35 @@ export function ApiManager({
             </span>
             <div>
               <h2 className="text-base font-extrabold text-slate-950">
-                Uza Huduma za Kuzafasta Kwenye Website Yako
+                {isEn ? "Resell Kuzafasta Services on Your Website" : "Uza Huduma za Kuzafasta Kwenye Website Yako"}
               </h2>
               <p className="text-xs text-slate-500">SMM Provider API v2 (JSON & Form URL-Encoded)</p>
             </div>
           </div>
           <p className="text-sm leading-relaxed text-slate-600">
-            Unganisha tovuti yako au SMM panel yako na Kuzafasta kama provider wako mkuu. Uza kwa bei zako mwenyewe kwa wateja wako; kila wanapoagiza kwako, oda inatumwa hapa moja kwa moja na kulipwa kwa salio la wallet yako ya Kuzafasta.
+            {isEn
+              ? "Connect your website or SMM panel to Kuzafasta as your main provider. Sell at your own prices; every customer order is automatically forwarded here and deducted from your Kuzafasta wallet."
+              : "Unganisha tovuti yako au SMM panel yako na Kuzafasta kama provider wako mkuu. Uza kwa bei zako mwenyewe kwa wateja wako; kila wanapoagiza kwako, oda inatumwa hapa moja kwa moja na kulipwa kwa salio la wallet yako ya Kuzafasta."}
           </p>
         </div>
 
         <div className="flex flex-col justify-between rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
           <div>
             <div className="flex items-center gap-2 text-xs text-slate-300">
-              <Wallet className="h-4 w-4 text-emerald-400" /> Salio Lako la API (Mtaji)
+              <Wallet className="h-4 w-4 text-emerald-400" /> {isEn ? "Your API Balance (Funds)" : "Salio Lako la API (Mtaji)"}
             </div>
             <div className="mt-2 text-2xl font-extrabold text-white">
               {formatTZS(initialBalance)}
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              Weka salio kwenye wallet ili oda za wateja wako zisikwame.
+              {isEn ? "Keep your wallet funded so reseller orders never fail." : "Weka salio kwenye wallet ili oda za wateja wako zisikwame."}
             </p>
           </div>
           <Link
             href="/dashboard/add-funds"
             className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
           >
-            <PlusCircle className="h-4 w-4" /> Weka Salio / Kifurushi
+            <PlusCircle className="h-4 w-4" /> {isEn ? "Add Funds / Package" : "Weka Salio / Kifurushi"}
           </Link>
         </div>
       </div>
@@ -283,9 +288,13 @@ export function ApiManager({
       {/* 4. Jedwali la Service IDs */}
       <div className="space-y-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-950">Orodha ya Service IDs & Bei Maalum za API</h2>
+          <h2 className="text-lg font-bold text-slate-950">
+            {isEn ? "Service IDs & Special API Pricing" : "Orodha ya Service IDs & Bei Maalum za API"}
+          </h2>
           <p className="text-xs text-slate-500">
-            Bei za API zina punguzo maalum ukilinganisha na bei ya kawaida ya mteja wa mbele, na husasishwa kiotomatiki kulingana na soko.
+            {isEn
+              ? "API prices include a reseller discount compared to retail frontend prices and auto-sync with provider market rates."
+              : "Bei za API zina punguzo maalum ukilinganisha na bei ya kawaida ya mteja wa mbele, na husasishwa kiotomatiki kulingana na soko."}
           </p>
         </div>
         <div className="card overflow-hidden !p-0">
@@ -294,9 +303,9 @@ export function ApiManager({
               <thead className="border-b border-slate-200/80 bg-[#e5ebf2] text-xs uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-4 py-3">Service ID</th>
-                  <th className="px-4 py-3">Huduma</th>
-                  <th className="px-4 py-3">Bei ya Mteja (Front)</th>
-                  <th className="px-4 py-3">Bei Yako ya API / 1,000</th>
+                  <th className="px-4 py-3">{isEn ? "Service" : "Huduma"}</th>
+                  <th className="px-4 py-3">{isEn ? "Retail Price (Front)" : "Bei ya Mteja (Front)"}</th>
+                  <th className="px-4 py-3">{isEn ? "Your API Price / 1,000" : "Bei Yako ya API / 1,000"}</th>
                   <th className="px-4 py-3">Min - Max</th>
                 </tr>
               </thead>

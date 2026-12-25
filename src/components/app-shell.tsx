@@ -22,6 +22,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { useLanguage } from "@/components/language-provider";
 import { cn } from "@/lib/format";
 import { logoutAction } from "@/app/(auth)/actions";
 
@@ -43,6 +45,7 @@ const ICONS: Record<string, LucideIcon> = {
 export type NavItem = {
   href: string;
   label: string;
+  labelEn?: string;
   icon: keyof typeof ICONS;
   external?: boolean;
   action?: "open-ai";
@@ -51,18 +54,21 @@ export type NavItem = {
 export function AppShell({
   nav,
   title,
+  titleEn,
   header,
   onLogout,
   children,
 }: {
   nav: NavItem[];
   title: string;
+  titleEn?: string;
   header: React.ReactNode;
   onLogout?: () => Promise<void>;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const { lang } = useLanguage();
 
   const isActive = (href: string) =>
     href === "/dashboard" || href === "/admin" ? pathname === href : pathname.startsWith(href);
@@ -72,6 +78,7 @@ export function AppShell({
       {nav.map((item) => {
         const Icon = ICONS[item.icon];
         const active = !item.external && isActive(item.href);
+        const text = lang === "en" && item.labelEn ? item.labelEn : item.label;
         const cls = cn(
           "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition",
           active
@@ -88,28 +95,33 @@ export function AppShell({
             }}
             className={cls}
           >
-            <Icon className="h-5 w-5 text-emerald-600" /> {item.label}
+            <Icon className="h-5 w-5 text-emerald-600" /> {text}
           </button>
         ) : item.external ? (
           <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className={cls}>
-            <Icon className="h-5 w-5 text-emerald-600" /> {item.label}
+            <Icon className="h-5 w-5 text-emerald-600" /> {text}
           </a>
         ) : (
           <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={cls}>
-            <Icon className={cn("h-5 w-5", active ? "text-emerald-600" : "text-slate-500")} /> {item.label}
+            <Icon className={cn("h-5 w-5", active ? "text-emerald-600" : "text-slate-500")} /> {text}
           </Link>
         );
       })}
     </nav>
   );
 
-  const logout = (
-    <form action={onLogout ?? logoutAction}>
-      <button className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-rose-50 hover:text-rose-700">
-        <LogOut className="h-5 w-5" /> Toka
-      </button>
-    </form>
+  const sidebarBottom = (
+    <div className="space-y-2 border-t border-slate-300/60 pt-3">
+      <LanguageSwitcher dropUp fullWidth />
+      <form action={onLogout ?? logoutAction}>
+        <button className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-rose-50 hover:text-rose-700">
+          <LogOut className="h-5 w-5" /> {lang === "en" ? "Sign Out" : "Toka"}
+        </button>
+      </form>
+    </div>
   );
+
+  const headerTitle = lang === "en" && titleEn ? titleEn : title;
 
   return (
     <div className="flex min-h-screen bg-[#eef2f6]">
@@ -119,7 +131,7 @@ export function AppShell({
           <Logo href="/dashboard" />
         </div>
         {links}
-        {logout}
+        {sidebarBottom}
       </aside>
 
       {/* Mobile drawer */}
@@ -134,7 +146,7 @@ export function AppShell({
               </button>
             </div>
             {links}
-            {logout}
+            {sidebarBottom}
           </aside>
         </div>
       )}
@@ -145,9 +157,12 @@ export function AppShell({
             <button onClick={() => setOpen(true)} aria-label="Fungua menyu" className="neu-sm p-2 text-slate-800 lg:hidden">
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-semibold text-slate-700">{title}</span>
+            <span className="text-sm font-semibold text-slate-700">{headerTitle}</span>
           </div>
-          {header}
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher compact />
+            {header}
+          </div>
         </header>
         <main className="relative flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">{children}</div>

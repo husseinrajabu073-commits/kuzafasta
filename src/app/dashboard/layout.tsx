@@ -4,13 +4,13 @@ import { UserChip, UserChipFallback } from "@/components/user-chip";
 import { KuzafastaAI } from "@/components/kuzafasta-ai";
 
 const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashibodi", icon: "dashboard" },
-  { href: "/dashboard/new-order", label: "Oda Mpya", icon: "new" },
-  { href: "/dashboard/orders", label: "Historia ya Oda", icon: "orders" },
-  { href: "/dashboard/add-funds", label: "Weka Salio", icon: "funds" },
-  { href: "/dashboard/api", label: "API ya Wauzaji", icon: "api" },
-  { href: "/dashboard/profile", label: "Wasifu Wangu", icon: "profile" },
-  { href: "#kuzafasta-ai", label: "Msaada (Kuzafasta AI)", icon: "support", action: "open-ai" },
+  { href: "/dashboard", label: "Dashibodi", labelEn: "Dashboard", icon: "dashboard" },
+  { href: "/dashboard/new-order", label: "Oda Mpya", labelEn: "New Order", icon: "new" },
+  { href: "/dashboard/orders", label: "Historia ya Oda", labelEn: "Order History", icon: "orders" },
+  { href: "/dashboard/add-funds", label: "Weka Salio", labelEn: "Add Funds", icon: "funds" },
+  { href: "/dashboard/api", label: "API ya Wauzaji", labelEn: "Reseller API", icon: "api" },
+  { href: "/dashboard/profile", label: "Wasifu Wangu", labelEn: "My Profile", icon: "profile" },
+  { href: "#kuzafasta-ai", label: "Msaada (Kuzafasta AI)", labelEn: "Support (Kuzafasta AI)", icon: "support", action: "open-ai" },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -18,6 +18,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <AppShell
       nav={NAV}
       title="Akaunti Yangu"
+      titleEn="My Account"
       header={
         <Suspense fallback={<UserChipFallback />}>
           <UserChip />
