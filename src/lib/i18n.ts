@@ -81,8 +81,8 @@ export const TRANSLATIONS = {
         a: "Huduma nyingi zinaanza ndani ya dakika 0 hadi saa 2. Muda kamili unategemea huduma na idadi uliyoagiza.",
       },
       {
-        q: "Itakuwaje oda ikishindikana?",
-        a: "Oda ikighairiwa, pesa yote inarudishwa kwenye salio lako moja kwa moja. Ikikamilika kwa sehemu (Partial), unarudishiwa kiasi kilichobaki.",
+        q: "Itakuwaje oda ikishindikana au nikitaka kutoa salio?",
+        a: "Oda ikighairiwa au kukamilika kwa sehemu (Partial), kiasi kilichobaki kinarudishwa kwenye salio la wallet yako ndani ya mfumo kwa ajili ya kuagiza huduma nyingine. Kumbuka: baada ya kuweka salio kwenye wallet, hakuna huduma ya kurudisha pesa (refund) wala kutoa pesa (withdraw) — salio ni kwa matumizi ya huduma za Kuzafasta pekee.",
       },
       {
         q: "Akaunti yangu inaweza kufungiwa?",
@@ -247,8 +247,8 @@ export const TRANSLATIONS = {
         a: "Most services start within 0 minutes to 2 hours. Exact delivery speed depends on the service and quantity ordered.",
       },
       {
-        q: "What happens if an order fails?",
-        a: "If an order is cancelled, the full amount is automatically refunded to your wallet. If partially delivered, you are refunded for the remaining amount.",
+        q: "What happens if an order fails or can I withdraw wallet funds?",
+        a: "If an order is cancelled or partially delivered, the remaining amount is credited back to your Kuzafasta wallet balance to order other services. Please note: deposited wallet balances are strictly for ordering services on Kuzafasta — there is no cash refund or withdrawal service.",
       },
       {
         q: "Can my account get banned?",

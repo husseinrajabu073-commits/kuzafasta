@@ -37,19 +37,31 @@ export default function TermsOfServicePage() {
           <section className="space-y-2 text-sm leading-relaxed text-slate-700">
             <h2 className="text-base font-bold text-slate-950">2. Malipo, Salio na Oda</h2>
             <p>
-              Malipo yote yanayofanywa kwa Mobile Money (M-Pesa, Airtel Money, Mixx by Yas, HaloPesa) yanaongezwa moja kwa moja kwenye wallet yako ya Kuzafasta. Ikiwa oda itafutwa au kukamilika nusu (Partial/Cancelled), kiasi kilichobaki kinarudishwa moja kwa moja kwenye wallet yako.
+              Malipo yote yanayofanywa kwa Mobile Money (M-Pesa, Airtel Money, Mixx by Yas, HaloPesa) yanaongezwa moja kwa moja kwenye wallet yako ya Kuzafasta. Ikiwa oda itafutwa au kukamilika nusu (Partial/Cancelled), kiasi kilichobaki kinarudishwa moja kwa moja kwenye salio la wallet yako ndani ya mfumo kwa matumizi ya kuagizia huduma nyingine.
+            </p>
+          </section>
+
+          <section className="space-y-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 text-sm leading-relaxed text-slate-800">
+            <h2 className="text-base font-bold text-slate-950">
+              3. Hakuna Huduma ya Refund wala Kutoa Pesa (No Refund &amp; No Withdrawal)
+            </h2>
+            <p>
+              Baada ya kuweka salio kwenye wallet yako ya Kuzafasta,{" "}
+              <strong>hakuna huduma ya kurudishiwa pesa (No Refund) wala kutoa pesa (No Withdrawal)</strong>{" "}
+              kwenda kwenye simu au benki. Pesa uliyoweka kwenye wallet inatumika{" "}
+              <strong>kununulia huduma zilizopo kwenye mfumo wa Kuzafasta pekee</strong>. Tafadhali hakikisha umekagua kiasi unachotaka kuweka kabla ya kuthibitisha malipo yako.
             </p>
           </section>
 
           <section className="space-y-2 text-sm leading-relaxed text-slate-700">
-            <h2 className="text-base font-bold text-slate-950">3. Usalama wa Akaunti</h2>
+            <h2 className="text-base font-bold text-slate-950">4. Usalama wa Akaunti</h2>
             <p>
               Mtumiaji ana wajibu wa kutunza siri ya PIN yake au akaunti yake ya Google iliyounganishwa. Mfumo una haki ya kuzuia majaribio ya kuingia yanayoonyesha dalili za kiusalama ili kulinda salio la mtumiaji.
             </p>
           </section>
 
           <section className="space-y-2 text-sm leading-relaxed text-slate-700">
-            <h2 className="text-base font-bold text-slate-950">4. Mawasiliano</h2>
+            <h2 className="text-base font-bold text-slate-950">5. Mawasiliano</h2>
             <p>
               Kwa maswali au msaada kuhusu huduma au oda yoyote, tumia msaidizi wa{" "}
               <Link href="/" className="font-semibold text-emerald-700 hover:underline">

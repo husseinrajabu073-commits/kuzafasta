@@ -140,8 +140,8 @@ function matchFaq(norm: string): string | null {
   if (/(muda gani|inaanza lini|linachukua muda|haraka gani)/.test(norm)) {
     return "Oda nyingi zinaanza ndani ya dakika 0 hadi saa 2 baada ya kuwekwa, na hali yake inasasishwa live kwenye /dashboard/orders.";
   }
-  if (/(ikishindikana|refund|rejesha|kurudishwa|cancelled|partial)/.test(norm)) {
-    return "Oda ikighairiwa (Cancelled), pesa yote inarudishwa moja kwa moja kwenye wallet yako. Ikikamilika sehemu (Partial), kiasi kilichobaki kinarudishwa.";
+  if (/(ikishindikana|refund|rejesha|kurudishwa|cancelled|partial|withdraw|kutoa pesa|kutoa salio)/.test(norm)) {
+    return "Oda ikighairiwa (Cancelled) au kukamilika sehemu (Partial), salio linarudishwa kwenye wallet yako ndani ya mfumo ili utumie kuagiza huduma nyingine. Kumbuka: baada ya kuweka salio kwenye wallet, hatuna huduma ya kurudisha pesa taslimu (No Refund) wala kutoa pesa (No Withdraw) — unapaswa kutumia salio kununua huduma zilizopo kwenye mfumo.";
   }
   if (/(punguzo|discount|10k|oda kubwa|jumla)/.test(norm)) {
     return "Ndiyo! Oda kuanzia 10,000+ zinapata punguzo kiotomatiki kwenye /dashboard/new-order: 10K+ (hadi 5%), 25K+ (hadi 10%), 50K+ (hadi 15%), na 100K+ (hadi 20%) kadiri huduma inavyoruhusu.";
