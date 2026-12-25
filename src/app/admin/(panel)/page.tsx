@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Users, ClipboardList, TrendingUp, CreditCard, Wallet, ShieldAlert, AlertTriangle } from "lucide-react";
+import { Users, ClipboardList, TrendingUp, CreditCard, Wallet, ShieldAlert, AlertTriangle, DollarSign, Coins } from "lucide-react";
 import { getAdminDb } from "@/lib/admin-auth";
+import { Bi } from "@/components/bi";
 import { getSmmBalance, isSmmConfigured } from "@/lib/smm";
 import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
 import {
@@ -30,6 +31,15 @@ export default function AdminPage() {
   );
 }
 
+function getDarMonthStartIso(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Dar_es_Salaam",
+    year: "numeric",
+    month: "2-digit",
+  }).format(new Date());
+  return new Date(`${parts}-01T00:00:00+03:00`).toISOString();
+}
+
 async function Stats() {
   const supabase = await getAdminDb();
   const [, depositSync] = await Promise.all([
@@ -41,40 +51,93 @@ async function Stats() {
     })),
   ]);
   const twoMinsAgoIso = new Date(depositSync.stuckCutoffMs).toISOString();
-  const [users, orders, pendingOrders, pendingDeposits, stuckDeposits, revenue, balances, smmBal, activeServices, pricingCfg, japMap] =
-    await Promise.all([
-      supabase.from("profiles").select("id", { count: "exact", head: true }),
-      supabase.from("orders").select("id", { count: "exact", head: true }),
-      supabase.from("orders").select("id", { count: "exact", head: true }).in("status", ["pending", "in_progress"]),
-      supabase.from("transactions").select("id", { count: "exact", head: true }).eq("type", "deposit").eq("status", "pending"),
-      supabase
-        .from("transactions")
-        .select("id", { count: "exact", head: true })
-        .eq("type", "deposit")
-        .eq("status", "pending")
-        .in("method", ["pressopay", "harakapay"])
-        .lte("created_at", twoMinsAgoIso),
-      supabase.from("transactions").select("amount").eq("type", "deposit").eq("status", "completed"),
-      supabase.from("profiles").select("balance"),
-      isSmmConfigured() ? getSmmBalance().catch(() => null) : Promise.resolve(null),
-      supabase.from("services").select("rate_per_1000, provider_service_id").eq("is_active", true),
-      getPricingConfig(),
-      getCachedSmmServicesMap(),
-    ]);
+  const monthStartIso = getDarMonthStartIso();
+  const [
+    users,
+    orders,
+    pendingOrders,
+    pendingDeposits,
+    stuckDeposits,
+    revenue,
+    balances,
+    smmBal,
+    allServices,
+    monthOrdersRes,
+    pricingCfg,
+    japMap,
+  ] = await Promise.all([
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("orders").select("id", { count: "exact", head: true }),
+    supabase.from("orders").select("id", { count: "exact", head: true }).in("status", ["pending", "in_progress"]),
+    supabase.from("transactions").select("id", { count: "exact", head: true }).eq("type", "deposit").eq("status", "pending"),
+    supabase
+      .from("transactions")
+      .select("id", { count: "exact", head: true })
+      .eq("type", "deposit")
+      .eq("status", "pending")
+      .in("method", ["pressopay", "harakapay"])
+      .lte("created_at", twoMinsAgoIso),
+    supabase.from("transactions").select("amount").eq("type", "deposit").eq("status", "completed"),
+    supabase.from("profiles").select("balance"),
+    isSmmConfigured() ? getSmmBalance().catch(() => null) : Promise.resolve(null),
+    supabase.from("services").select("id, rate_per_1000, provider_service_id, is_active"),
+    supabase
+      .from("orders")
+      .select("service_id, quantity, remains, cost, status")
+      .gte("created_at", monthStartIso)
+      .neq("status", "cancelled")
+      .limit(5000),
+    getPricingConfig(),
+    getCachedSmmServicesMap(),
+  ]);
+
+  const serviceList = (allServices.data ?? []) as Pick<
+    Service,
+    "id" | "rate_per_1000" | "provider_service_id" | "is_active"
+  >[];
+  const serviceProviderMap = new Map<number, string | null>(
+    serviceList.map((s) => [Number(s.id), s.provider_service_id]),
+  );
 
   let lossCount = 0;
   let lowCount = 0;
-  for (const s of (activeServices.data ?? []) as Pick<Service, "rate_per_1000" | "provider_service_id">[]) {
+  for (const s of serviceList.filter((x) => x.is_active)) {
     const ev = evaluateServiceProfit(s, japMap, pricingCfg);
     if (ev.status === "loss") lossCount++;
     else if (ev.status === "low") lowCount++;
   }
 
+  let monthGrossTzs = 0;
+  let monthJapCostTzs = 0;
+  for (const o of monthOrdersRes.data ?? []) {
+    const qty = Number(o.quantity ?? 0);
+    if (qty <= 0) continue;
+    const remains = o.remains !== null && o.remains !== undefined ? Number(o.remains) : 0;
+    const deliveredQty =
+      o.status === "partial" && remains > 0 ? Math.max(0, qty - Math.min(remains, qty)) : qty;
+    if (deliveredQty <= 0) continue;
+
+    const ratio = deliveredQty / qty;
+    monthGrossTzs += Number(o.cost ?? 0) * ratio;
+
+    const pid = o.service_id ? serviceProviderMap.get(Number(o.service_id)) : null;
+    const japItem = pid ? japMap.get(pid) : undefined;
+    const japUsdRate = japItem ? Number(japItem.rate) : 0;
+    if (japUsdRate > 0) {
+      monthJapCostTzs += ((japUsdRate * pricingCfg.usdToTzs) * deliveredQty) / 1000;
+    }
+  }
+  const monthProfitTzs = monthGrossTzs - monthJapCostTzs;
+
   const totalDeposits = (revenue.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
   const totalBalances = (balances.data ?? []).reduce((s, r) => s + Number(r.balance), 0);
-  const japBalanceText = smmBal?.balance !== undefined
-    ? `$${Number(smmBal.balance).toFixed(2)} ${smmBal.currency ?? "USD"}`
-    : "Haijaunganishwa";
+  const japUsd = smmBal?.balance !== undefined ? Number(smmBal.balance) : null;
+  const japTzsText =
+    japUsd !== null ? formatTZS(Math.round(japUsd * pricingCfg.usdToTzs)) : "Haijaunganishwa";
+  const japUsdSubText =
+    japUsd !== null
+      ? `$${japUsd.toFixed(2)} USD · 1 USD = ${formatTZS(pricingCfg.usdToTzs)}`
+      : "Weka SMM_PROVIDER_API_KEY";
 
   const cards = [
     { icon: Users, label: "Watumiaji", value: formatNumber(users.count), href: "/admin/users" },
@@ -131,19 +194,63 @@ async function Stats() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
-        <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-            Salio la JAP (Provider)
+      <div className="grid gap-4 md:grid-cols-3">
+        {/* 1. Faida ya Mwezi Huu (baada ya kutoa kiasi cha provider) */}
+        <div className="relative overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+          <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-500/20 blur-2xl" />
+          <div className="relative flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <TrendingUp className="h-4 w-4" />
+            <Bi sw="Faida ya Mwezi Huu" en="Monthly Net Profit" />
           </div>
-          <div className="mt-1 text-2xl font-black text-white">{japBalanceText}</div>
-          <div className="mt-0.5 text-xs text-slate-400">
-            Salio hili linatumika kutuma oda za wateja kwenda JAP kiotomatiki.
+          <div className="relative mt-2 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
+            {formatTZS(Math.round(monthProfitTzs))}
+          </div>
+          <div className="relative mt-1.5 text-[11px] text-slate-300">
+            <Bi
+              sw={`Faida halisi baada ya kukata JAP (${formatTZS(Math.round(monthJapCostTzs))})`}
+              en={`Net profit after JAP cost (${formatTZS(Math.round(monthJapCostTzs))})`}
+            />
           </div>
         </div>
-        <Link href="/admin/services" className="rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400">
-          Simamia Huduma →
-        </Link>
+
+        {/* 2. Salio la JAP kwa TSh */}
+        <div className="relative overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+          <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-500/15 blur-2xl" />
+          <div className="relative flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <DollarSign className="h-4 w-4" />
+              <Bi sw="Salio la JAP (TSh)" en="JAP Balance (TSh)" />
+            </div>
+            <Link
+              href="/admin/services"
+              className="rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-slate-950 hover:bg-emerald-400"
+            >
+              <Bi sw="Huduma →" en="Services →" />
+            </Link>
+          </div>
+          <div className="relative mt-2 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
+            {japTzsText}
+          </div>
+          <div className="relative mt-1.5 text-[11px] text-slate-300">{japUsdSubText}</div>
+        </div>
+
+        {/* 3. Salio la Mwezi (Faida + Kiasi cha JAP) */}
+        <div className="relative overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+          <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-500/15 blur-2xl" />
+          <div className="relative flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <Coins className="h-4 w-4" />
+            <Bi sw="Salio la Mwezi (Jumla)" en="Monthly Total Revenue" />
+          </div>
+          <div className="relative mt-2 text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">
+            {formatTZS(Math.round(monthGrossTzs))}
+          </div>
+          <div className="relative mt-1.5 text-[11px] text-slate-300">
+            <Bi
+              sw={`Jumla: Faida (${formatTZS(Math.round(monthProfitTzs))}) + JAP (${formatTZS(Math.round(monthJapCostTzs))})`}
+              en={`Gross: Profit (${formatTZS(Math.round(monthProfitTzs))}) + JAP (${formatTZS(Math.round(monthJapCostTzs))})`}
+            />
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
