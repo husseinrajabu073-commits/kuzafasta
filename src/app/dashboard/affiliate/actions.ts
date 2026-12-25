@@ -5,6 +5,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { MIN_AFFILIATE_TRANSFER_TZS, MIN_AFFILIATE_WITHDRAW_TZS } from "@/lib/affiliate";
 import { isMobileMoneyTzPhone, normalizeTzPhone } from "@/lib/phone";
+import { isThrottled, recordThrottleHit } from "@/lib/rate-limit";
 import type { ActionState } from "@/lib/types";
 
 export async function transferAffiliateAction(
@@ -22,8 +23,28 @@ export async function transferAffiliateAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Hujaingia kwenye akaunti." };
 
+  const throttleKey = `aff_tx:user:${user.id}`;
+  const check = await isThrottled(throttleKey);
+  if (check.blocked) {
+    return { error: `Maombi mengi kwa haraka. Subiri dakika ${check.waitMins} kisha jaribu tena.` };
+  }
+  await recordThrottleHit(throttleKey, 8, 5 * 60_000, 5 * 60_000);
+
   const admin = createAdminClient();
   if (!admin) return { error: "Usanidi wa server haujakamilika." };
+
+  const { data: prof } = await admin
+    .from("profiles")
+    .select("affiliate_balance")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const currentBal = Number(prof?.affiliate_balance ?? 0);
+  if (currentBal < amount) {
+    return {
+      error: `Huna salio la kutosha (Salio lako la kamisheni ni TZS ${currentBal.toLocaleString("en-US")}).`,
+    };
+  }
 
   const { error } = await admin.rpc("transfer_affiliate_to_wallet", {
     p_user_id: user.id,
@@ -64,8 +85,28 @@ export async function withdrawAffiliateAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Hujaingia kwenye akaunti." };
 
+  const throttleKey = `aff_wd:user:${user.id}`;
+  const check = await isThrottled(throttleKey);
+  if (check.blocked) {
+    return { error: `Maombi mengi kwa haraka. Subiri dakika ${check.waitMins} kisha jaribu tena.` };
+  }
+  await recordThrottleHit(throttleKey, 5, 10 * 60_000, 10 * 60_000);
+
   const admin = createAdminClient();
   if (!admin) return { error: "Usanidi wa server haujakamilika." };
+
+  const { data: prof } = await admin
+    .from("profiles")
+    .select("affiliate_balance")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const currentBal = Number(prof?.affiliate_balance ?? 0);
+  if (currentBal < amount) {
+    return {
+      error: `Huna salio la kutosha (Salio lako la kamisheni ni TZS ${currentBal.toLocaleString("en-US")}).`,
+    };
+  }
 
   const { error } = await admin.rpc("request_affiliate_withdraw", {
     p_user_id: user.id,

@@ -41,6 +41,17 @@ export function AffiliateClient({
   const { lang } = useLanguage();
   const isEn = lang === "en";
   const [copied, setCopied] = useState(false);
+  const [transferAmountRaw, setTransferAmountRaw] = useState(
+    affiliateBalance >= 500 ? String(Math.floor(affiliateBalance)) : "",
+  );
+  const [withdrawAmountRaw, setWithdrawAmountRaw] = useState(
+    affiliateBalance >= 10000 ? String(Math.floor(affiliateBalance)) : "",
+  );
+
+  const transferNum = Number(transferAmountRaw || 0);
+  const withdrawNum = Number(withdrawAmountRaw || 0);
+  const transferInsufficient = transferAmountRaw.trim() !== "" && transferNum > affiliateBalance;
+  const withdrawInsufficient = withdrawAmountRaw.trim() !== "" && withdrawNum > affiliateBalance;
 
   const [transferState, transferAction, transferring] = useActionState(
     transferAffiliateAction,
@@ -174,19 +185,27 @@ export function AffiliateClient({
               name="amount"
               type="number"
               min={500}
-              max={Math.max(500, Math.floor(affiliateBalance))}
               step={100}
               required
-              defaultValue={affiliateBalance >= 500 ? Math.floor(affiliateBalance) : 500}
+              value={transferAmountRaw}
+              onChange={(e) => setTransferAmountRaw(e.target.value)}
+              placeholder="500"
               className="input"
             />
+            {transferInsufficient && (
+              <p className="mt-1.5 text-xs font-bold text-rose-600">
+                {isEn
+                  ? `Insufficient commission balance! Available: ${formatTZS(affiliateBalance)}.`
+                  : `Huna salio la kutosha! Salio lako la kamisheni ni ${formatTZS(affiliateBalance)}.`}
+              </p>
+            )}
           </div>
 
           <FormMessage error={transferState?.error} message={transferState?.message} />
 
           <button
             type="submit"
-            disabled={transferring || affiliateBalance < 500}
+            disabled={transferring || affiliateBalance < 500 || transferNum < 500 || transferInsufficient}
             className="btn-primary w-full"
           >
             {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRightLeft className="h-4 w-4" />}
@@ -208,8 +227,8 @@ export function AffiliateClient({
               </h3>
               <p className="text-xs text-slate-500">
                 {isEn
-                  ? "Minimum TZS 10,000. Admin reviews and sends to your M-Pesa/Airtel/Mixx/HaloPesa."
-                  : "Kuanzia TZS 10,000. Admin atathibitisha na kukutumia kwenye simu yako."}
+                  ? "Minimum TZS 10,000. Only verified balances can submit a payout request."
+                  : "Kuanzia TZS 10,000. Admin anapokea waliotoa wenye salio halisi pekee."}
               </p>
             </div>
           </div>
@@ -224,10 +243,11 @@ export function AffiliateClient({
                 name="amount"
                 type="number"
                 min={10000}
-                max={Math.max(10000, Math.floor(affiliateBalance))}
                 step={500}
                 required
-                defaultValue={affiliateBalance >= 10000 ? Math.floor(affiliateBalance) : 10000}
+                value={withdrawAmountRaw}
+                onChange={(e) => setWithdrawAmountRaw(e.target.value)}
+                placeholder="10000"
                 className="input"
               />
             </div>
@@ -247,11 +267,19 @@ export function AffiliateClient({
             </div>
           </div>
 
+          {withdrawInsufficient && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+              {isEn
+                ? `Insufficient balance! Your commission balance is ${formatTZS(affiliateBalance)}.`
+                : `Huna salio la kutosha! Salio lako la kamisheni ni ${formatTZS(affiliateBalance)}.`}
+            </div>
+          )}
+
           <FormMessage error={withdrawState?.error} message={withdrawState?.message} />
 
           <button
             type="submit"
-            disabled={withdrawing || affiliateBalance < 10000}
+            disabled={withdrawing || affiliateBalance < 10000 || withdrawNum < 10000 || withdrawInsufficient}
             className="btn-ghost w-full border border-slate-300 font-bold"
           >
             {withdrawing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Banknote className="h-4 w-4" />}

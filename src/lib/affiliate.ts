@@ -18,6 +18,21 @@ export function sanitizeReferralCode(raw: string | null | undefined): string {
     .slice(0, 32);
 }
 
+function canonicalEmail(email: string | null | undefined): string {
+  const e = (email ?? "").trim().toLowerCase();
+  const at = e.indexOf("@");
+  if (at <= 0) return e;
+  let local = e.slice(0, at);
+  let domain = e.slice(at + 1);
+  if (domain === "googlemail.com") domain = "gmail.com";
+  if (domain === "gmail.com") {
+    const plus = local.indexOf("+");
+    if (plus !== -1) local = local.slice(0, plus);
+    local = local.replace(/\./g, "");
+  }
+  return `${local}@${domain}`;
+}
+
 /**
  * Hakikisha mtumiaji ana `referral_code` ya kipekee (itengenezwe moja kwa moja kama hana).
  */
@@ -107,15 +122,22 @@ export async function applyReferralForNewUser(
 
   const { data: referrer } = await admin
     .from("profiles")
-    .select("id, phone")
+    .select("id, phone, email")
     .ilike("referral_code", code)
     .maybeSingle();
 
   if (!referrer || referrer.id === userId) return false;
 
-  // Zuia kujialika kwa kutumia namba ileile ya simu
+  // Zuia kujialika kwa kutumia namba ileile ya simu au Gmail ya aina moja (+alias / nukta)
   const buyerPhone = (newUserPhone || targetUser.phone || "").trim();
   if (buyerPhone && referrer.phone && buyerPhone === referrer.phone) {
+    return false;
+  }
+
+  const { data: buyerAuth } = await admin.auth.admin.getUserById(userId);
+  const buyerCanon = canonicalEmail(buyerAuth.user?.email);
+  const refCanon = canonicalEmail(referrer.email);
+  if (buyerCanon && refCanon && buyerCanon === refCanon) {
     return false;
   }
 
@@ -148,7 +170,7 @@ export async function processAffiliateCommissionForOrder(orderId: number): Promi
 
   const { data: buyer } = await admin
     .from("profiles")
-    .select("id, referred_by, phone")
+    .select("id, referred_by, phone, email")
     .eq("id", order.user_id)
     .maybeSingle();
 
@@ -158,23 +180,44 @@ export async function processAffiliateCommissionForOrder(orderId: number): Promi
 
   const { data: referrer } = await admin
     .from("profiles")
-    .select("id, phone")
+    .select("id, phone, email")
     .eq("id", buyer.referred_by)
     .maybeSingle();
 
   if (!referrer) return false;
 
-  // Kinga ya udanganyifu: kama mwalikaji alitumia simu yake binafsi kulipia akaunti hii aliyoalika
-  if (referrer.phone) {
-    if (buyer.phone && buyer.phone === referrer.phone) return false;
-    const { data: samePhoneTx } = await admin
+  // Kinga ya udanganyifu #1: Email za Gmail sawa (+tag au nukta)
+  const buyerCanon = canonicalEmail(buyer.email);
+  const refCanon = canonicalEmail(referrer.email);
+  if (buyerCanon && refCanon && buyerCanon === refCanon) return false;
+
+  // Kinga ya udanganyifu #2: Namba ya simu sawa (kwenye wasifu au miamala yote ya kuweka salio)
+  const [{ data: refDeposits }, { data: buyerDeposits }] = await Promise.all([
+    admin
       .from("transactions")
-      .select("id")
+      .select("phone")
+      .eq("user_id", referrer.id)
+      .eq("type", "deposit")
+      .not("phone", "is", null)
+      .limit(50),
+    admin
+      .from("transactions")
+      .select("phone")
       .eq("user_id", buyer.id)
       .eq("type", "deposit")
-      .eq("phone", referrer.phone)
-      .limit(1);
-    if (samePhoneTx && samePhoneTx.length > 0) return false;
+      .not("phone", "is", null)
+      .limit(50),
+  ]);
+
+  const refPhones = new Set<string>();
+  if (referrer.phone) refPhones.add(referrer.phone.trim());
+  for (const r of refDeposits ?? []) {
+    if (r.phone) refPhones.add(r.phone.trim());
+  }
+
+  if (buyer.phone && refPhones.has(buyer.phone.trim())) return false;
+  for (const b of buyerDeposits ?? []) {
+    if (b.phone && refPhones.has(b.phone.trim())) return false;
   }
 
   const orderCost = Number(order.cost);
