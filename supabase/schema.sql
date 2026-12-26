@@ -529,8 +529,10 @@ alter table public.affiliate_commissions enable row level security;
 alter table public.affiliate_payouts     enable row level security;
 
 revoke all on public.affiliate_commissions from anon, authenticated;
+grant all on public.affiliate_commissions to service_role;
 grant select on public.affiliate_commissions to authenticated;
 revoke all on public.affiliate_payouts from anon, authenticated;
+grant all on public.affiliate_payouts to service_role;
 grant select on public.affiliate_payouts to authenticated;
 
 drop policy if exists "affiliate_commissions_own_or_admin" on public.affiliate_commissions;
