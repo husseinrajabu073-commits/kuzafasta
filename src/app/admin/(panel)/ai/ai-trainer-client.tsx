@@ -257,8 +257,27 @@ export function AiTrainerClient({
         setRecordSec(recordSecRef.current);
         if (recordSecRef.current >= 60) recorder.stop();
       }, 1000);
-    } catch {
-      setToolError("Ruhusu maikrofoni kwenye kivinjari chako ili urekodi mafunzo.");
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        setToolError(
+          isEn
+            ? "No microphone was found on this device."
+            : "Hakuna maikrofoni iliyopatikana kwenye kifaa hiki.",
+        );
+      } else if (name === "NotReadableError" || name === "TrackStartError") {
+        setToolError(
+          isEn
+            ? "Microphone is busy in another app. Close other apps using the mic and try again."
+            : "Maikrofoni inatumika na programu nyingine. Funga programu hiyo kisha jaribu tena.",
+        );
+      } else {
+        setToolError(
+          isEn
+            ? "Allow microphone access in your browser to record training audio."
+            : "Ruhusu maikrofoni kwenye kivinjari chako ili urekodi mafunzo.",
+        );
+      }
     }
   }
 

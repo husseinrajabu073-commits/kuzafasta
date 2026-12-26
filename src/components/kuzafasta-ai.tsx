@@ -230,12 +230,27 @@ export function KuzafastaAI() {
           recorder.stop();
         }
       }, 1000);
-    } catch {
-      setMediaError(
-        isEn
-          ? "Allow microphone access in your browser to record voice notes."
-          : "Ruhusu maikrofoni kwenye kivinjari chako ili urekodi voice note.",
-      );
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        setMediaError(
+          isEn
+            ? "No microphone was found on this device."
+            : "Hakuna maikrofoni iliyopatikana kwenye kifaa hiki.",
+        );
+      } else if (name === "NotReadableError" || name === "TrackStartError") {
+        setMediaError(
+          isEn
+            ? "Microphone is busy in another app. Close other apps using the mic and try again."
+            : "Maikrofoni inatumika na programu nyingine. Funga programu hiyo kisha jaribu tena.",
+        );
+      } else {
+        setMediaError(
+          isEn
+            ? "Allow microphone access in your browser to record voice notes."
+            : "Ruhusu maikrofoni kwenye kivinjari chako ili urekodi voice note.",
+        );
+      }
     }
   }
 
