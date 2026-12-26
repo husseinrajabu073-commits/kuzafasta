@@ -33,10 +33,8 @@ import { submitReportAction, type ReportActionState } from "./actions";
 type FlowStep = "ai-gate" | "ai-helped" | "pick-category" | "form";
 
 export function ReportIssueClient({
-  defaultPhone,
   pastReports,
 }: {
-  defaultPhone: string;
   pastReports: SupportReport[];
 }) {
   const { lang } = useLanguage();
@@ -358,20 +356,6 @@ export function ReportIssueClient({
                     </>
                   )}
                 </div>
-              </div>
-
-              <div>
-                <label className="label" htmlFor="contact_phone">
-                  {isEn ? "Phone Number (Optional)" : "Namba ya Simu ya Mawasiliano (Hiari)"}
-                </label>
-                <input
-                  id="contact_phone"
-                  name="contact_phone"
-                  type="tel"
-                  defaultValue={defaultPhone}
-                  placeholder="0712345678"
-                  className="input sm:max-w-xs"
-                />
               </div>
 
               <div>

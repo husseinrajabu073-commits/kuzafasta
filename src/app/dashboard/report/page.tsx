@@ -48,10 +48,5 @@ async function ReportLoader() {
     // Table may not be migrated yet
   }
 
-  return (
-    <ReportIssueClient
-      defaultPhone={profile.phone ?? ""}
-      pastReports={pastReports}
-    />
-  );
+  return <ReportIssueClient pastReports={pastReports} />;
 }

@@ -3,7 +3,6 @@
 import { refresh } from "next/cache";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { requireProfile } from "@/lib/auth";
-import { isValidTzPhone, normalizeTzPhone } from "@/lib/phone";
 import { recordThrottleHit } from "@/lib/rate-limit";
 import {
   countReportWords,
@@ -46,12 +45,7 @@ export async function submitReportAction(
     return { error: "Maelezo ya tatizo lazima yawe chini ya maneno 400." };
   }
 
-  const rawPhone = String(formData.get("contact_phone") ?? "").trim();
-  let contactPhone: string | null = profile.phone ?? null;
-  if (rawPhone) {
-    const normalized = normalizeTzPhone(rawPhone);
-    contactPhone = isValidTzPhone(normalized) ? normalized : rawPhone.slice(0, 24);
-  }
+  const contactPhone: string | null = profile.phone ?? null;
 
   const screenshots = [
     String(formData.get("screenshot_1") ?? "").trim(),
