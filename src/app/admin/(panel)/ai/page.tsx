@@ -4,7 +4,6 @@ import { getAdminDb } from "@/lib/admin-auth";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { formatNumber } from "@/lib/format";
-import type { AiKnowledge } from "@/lib/types";
 import { AiTrainerClient } from "./ai-trainer-client";
 
 export const metadata = { title: "Mafunzo ya AI" };
@@ -18,8 +17,8 @@ export default function AdminAiPage() {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           <Bi
-            sw="Fundisha Kuzafasta AI kwa maandishi, picha au voice note na usimamie maktaba ya maarifa."
-            en="Train Kuzafasta AI with text, images, or voice notes and manage its knowledge base."
+            sw="Fundisha Kuzafasta AI kwa maandishi, picha au voice note."
+            en="Train Kuzafasta AI with text, images, or voice notes."
           />
         </p>
       </div>
@@ -34,12 +33,7 @@ async function AiTrainerLoader() {
   const db = await getAdminDb();
 
   const [kbRes, logsRes] = await Promise.all([
-    db
-      .from("ai_knowledge")
-      .select("*")
-      .order("hit_count", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(200),
+    db.from("ai_knowledge").select("id, is_active").limit(500),
     db
       .from("ai_chat_logs")
       .select("id, engine")
@@ -57,7 +51,7 @@ async function AiTrainerLoader() {
     );
   }
 
-  const knowledge = (kbRes.data ?? []) as AiKnowledge[];
+  const knowledge = (kbRes.data ?? []) as Array<{ id: number; is_active: boolean }>;
   const logs = (logsRes.data ?? []) as Array<{ id: number; engine: string }>;
 
   const localOrKbCount = logs.filter((l) => l.engine === "local" || l.engine === "kb").length;
@@ -103,7 +97,7 @@ async function AiTrainerLoader() {
         </div>
       </div>
 
-      <AiTrainerClient knowledge={knowledge} />
+      <AiTrainerClient />
     </div>
   );
 }

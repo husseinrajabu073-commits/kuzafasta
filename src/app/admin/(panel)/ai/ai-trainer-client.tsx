@@ -5,25 +5,17 @@ import { useActionState, useRef, useState } from "react";
 import {
   Bot,
   Check,
-  ExternalLink,
   ImagePlus,
   Loader2,
   Mic,
-  Pencil,
-  Power,
   Sparkles,
   Square,
   Trash2,
 } from "lucide-react";
-import {
-  deleteAiKnowledgeAction,
-  saveAiKnowledgeAction,
-  toggleAiKnowledgeAction,
-} from "@/app/admin/actions";
+import { saveAiKnowledgeAction } from "@/app/admin/actions";
 import { FormMessage } from "@/components/form-message";
 import { useLanguage } from "@/components/language-provider";
-import { formatNumber } from "@/lib/format";
-import type { ActionState, AiKnowledge } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 
 const initialState: ActionState = null;
 
@@ -54,18 +46,13 @@ function formatTimer(sec: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function AiTrainerClient({
-  knowledge,
-}: {
-  knowledge: AiKnowledge[];
-}) {
+export function AiTrainerClient() {
   const { lang } = useLanguage();
   const isEn = lang === "en";
   const formTopRef = useRef<HTMLDivElement>(null);
 
   const [state, action, saving] = useActionState(saveAiKnowledgeAction, initialState);
 
-  const [editId, setEditId] = useState<number>(0);
   const [topic, setTopic] = useState("");
   const [keywords, setKeywords] = useState("");
   const [answer, setAnswer] = useState("");
@@ -79,7 +66,6 @@ export function AiTrainerClient({
   const [audioPreview, setAudioPreview] = useState<string | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [toolError, setToolError] = useState<string | null>(null);
-  const [kbQuery, setKbQuery] = useState("");
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -88,7 +74,6 @@ export function AiTrainerClient({
   const recordSecRef = useRef(0);
 
   function resetForm() {
-    setEditId(0);
     setTopic("");
     setKeywords("");
     setAnswer("");
@@ -98,18 +83,6 @@ export function AiTrainerClient({
     if (audioPreview) URL.revokeObjectURL(audioPreview);
     setAudioPreview(null);
     setToolError(null);
-  }
-
-  function loadForEdit(item: AiKnowledge) {
-    setEditId(item.id);
-    setTopic(item.topic);
-    setKeywords(item.keywords.join(", "));
-    setAnswer(item.answer);
-    setTranscript(item.transcript ?? "");
-    setImageUrl(item.image_url ?? "");
-    setImageBase64(null);
-    setToolError(null);
-    formTopRef.current?.scrollIntoView({ behavior: "smooth" });
   }
 
   async function extractWithAi(opts: {
@@ -268,20 +241,9 @@ export function AiTrainerClient({
     }
   }
 
-  const filteredKnowledge = kbQuery.trim()
-    ? knowledge.filter((k) => {
-        const q = kbQuery.trim().toLowerCase();
-        return (
-          k.topic.toLowerCase().includes(q) ||
-          k.answer.toLowerCase().includes(q) ||
-          k.keywords.some((kw) => kw.toLowerCase().includes(q))
-        );
-      })
-    : knowledge;
-
   return (
     <div className="space-y-8">
-      {/* 1. Fomu ya Kufundisha AI (Maandishi + Picha + Voice Note) */}
+      {/* Fomu ya Kufundisha AI (Maandishi + Picha + Voice Note) */}
       <div ref={formTopRef} className="card space-y-5 border border-slate-300/70">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -290,13 +252,9 @@ export function AiTrainerClient({
             </span>
             <div>
               <h2 className="text-base font-extrabold text-slate-950">
-                {editId > 0
-                  ? isEn
-                    ? `Edit AI Training #${editId}`
-                    : `Hariri Mafunzo ya AI #${editId}`
-                  : isEn
-                    ? "Train Kuzafasta AI (Text, Image & Voice Note)"
-                    : "Fundisha Kuzafasta AI (Maandishi, Picha & Voice Note)"}
+                {isEn
+                  ? "Train Kuzafasta AI (Text, Image & Voice Note)"
+                  : "Fundisha Kuzafasta AI (Maandishi, Picha & Voice Note)"}
               </h2>
               <p className="mt-0.5 text-xs text-slate-600">
                 {isEn
@@ -306,7 +264,7 @@ export function AiTrainerClient({
             </div>
           </div>
 
-          {(editId > 0 || topic || answer || imageUrl) && (
+          {(topic || answer || imageUrl) && (
             <button
               type="button"
               onClick={resetForm}
@@ -420,7 +378,7 @@ export function AiTrainerClient({
         {toolError && <FormMessage error={toolError} />}
 
         <form action={action} className="space-y-4">
-          <input type="hidden" name="id" value={editId} />
+          <input type="hidden" name="id" value={0} />
           <input type="hidden" name="image_url" value={imageUrl} />
           <input type="hidden" name="transcript" value={transcript} />
 
@@ -482,99 +440,10 @@ export function AiTrainerClient({
           <div className="flex justify-end">
             <button type="submit" disabled={saving || recording} className="btn-primary">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              {editId > 0 ? "Hifadhi Mabadiliko" : "Fundisha Kuzafasta AI"}
+              Fundisha Kuzafasta AI
             </button>
           </div>
         </form>
-      </div>
-
-      {/* 2. Maktaba ya Maarifa Yaliyohifadhiwa */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-extrabold text-slate-950">
-            Maktaba ya Maarifa ya AI ({knowledge.length})
-          </h2>
-          <input
-            type="search"
-            value={kbQuery}
-            onChange={(e) => setKbQuery(e.target.value)}
-            placeholder="Tafuta mafunzo..."
-            className="input sm:w-64 !py-2 !text-xs"
-          />
-        </div>
-
-        {filteredKnowledge.length === 0 ? (
-          <div className="card py-10 text-center text-sm text-slate-500">
-            Hakuna mafunzo yaliyohifadhiwa bado. Tumia fomu hapo juu kumfundisha Kuzafasta AI!
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredKnowledge.map((k) => (
-              <div key={k.id} className="card space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-slate-950">{k.topic}</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          k.is_active
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-200 text-slate-600"
-                        }`}
-                      >
-                        {k.is_active ? "Hai" : "Imezimwa"}
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                        Imetumika: {formatNumber(k.hit_count)}x
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Keywords: {k.keywords.join(", ")}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => loadForEdit(k)}
-                      className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-300"
-                    >
-                      <Pencil className="h-3 w-3" /> Hariri
-                    </button>
-                    <form action={toggleAiKnowledgeAction}>
-                      <input type="hidden" name="id" value={k.id} />
-                      <input type="hidden" name="next_active" value={k.is_active ? "0" : "1"} />
-                      <button className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-200">
-                        <Power className="h-3 w-3" /> {k.is_active ? "Zima" : "Washa"}
-                      </button>
-                    </form>
-                    <form action={deleteAiKnowledgeAction}>
-                      <input type="hidden" name="id" value={k.id} />
-                      <button className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-200">
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </form>
-                  </div>
-                </div>
-
-                <p className="whitespace-pre-line text-sm text-slate-700">{k.answer}</p>
-
-                {k.image_url && (
-                  <a
-                    href={k.image_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 text-xs font-semibold text-emerald-700 hover:underline"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={k.image_url} alt={k.topic} className="h-10 w-10 rounded-lg object-cover" />
-                    Picha ya Mwongozo <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
