@@ -257,3 +257,94 @@ export async function updateSupportReportAction(formData: FormData) {
 
   refresh();
 }
+
+export async function saveAiKnowledgeAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id") ?? 0);
+  const logId = Number(formData.get("log_id") ?? 0);
+  const topic = String(formData.get("topic") ?? "").trim();
+  const rawKeywords = String(formData.get("keywords") ?? "").trim();
+  const answer = String(formData.get("answer") ?? "").trim();
+  const imageUrl = String(formData.get("image_url") ?? "").trim() || null;
+  const transcript = String(formData.get("transcript") ?? "").trim() || null;
+
+  if (!topic) return { error: "Weka mada au swali la mafunzo." };
+  if (!answer) return { error: "Weka jibu rasmi ambalo AI atatoa." };
+
+  const keywords = rawKeywords
+    .split(",")
+    .map((k) => k.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 20);
+
+  if (keywords.length === 0) {
+    for (const w of topic.toLowerCase().split(/\s+/)) {
+      if (w.length >= 4) keywords.push(w);
+    }
+  }
+
+  const payload = {
+    topic: topic.slice(0, 200),
+    keywords,
+    answer: answer.slice(0, 3000),
+    image_url: imageUrl,
+    transcript: transcript ? transcript.slice(0, 2000) : null,
+    is_active: true,
+    source: "admin",
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } =
+    id > 0
+      ? await db.from("ai_knowledge").update(payload).eq("id", id)
+      : await db.from("ai_knowledge").insert(payload);
+
+  if (error) return { error: error.message };
+
+  if (logId > 0) {
+    await db
+      .from("ai_chat_logs")
+      .update({ reviewed: true, needs_review: false })
+      .eq("id", logId);
+  }
+
+  updateTag("ai-knowledge");
+  refresh();
+  return { ok: true, message: id > 0 ? "Mafunzo ya AI yamesasishwa." : "Kuzafasta AI amefundishwa!" };
+}
+
+export async function toggleAiKnowledgeAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id") ?? 0);
+  const nextActive = formData.get("next_active") === "1";
+  if (!id) return;
+  await db
+    .from("ai_knowledge")
+    .update({ is_active: nextActive, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  updateTag("ai-knowledge");
+  refresh();
+}
+
+export async function deleteAiKnowledgeAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id") ?? 0);
+  if (!id) return;
+  await db.from("ai_knowledge").delete().eq("id", id);
+  updateTag("ai-knowledge");
+  refresh();
+}
+
+export async function markAiLogReviewedAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id") ?? 0);
+  if (!id) return;
+  await db
+    .from("ai_chat_logs")
+    .update({ reviewed: true, needs_review: false })
+    .eq("id", id);
+  refresh();
+}

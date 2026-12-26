@@ -7,7 +7,8 @@ import {
   normalizeHarakaStatus,
 } from "@/lib/harakapay";
 import { isValidHttpUrl, submitOrder } from "@/lib/orders";
-import { getSafeDiscountMapForServices, syncServicePricesWithJap } from "@/lib/pricing-guard";
+import { getCachedActiveServices, getSafeDiscountMapForServices } from "@/lib/pricing-guard";
+import { syncOpenOrders } from "@/lib/smm-sync";
 import type { Service } from "@/lib/types";
 
 export const AI_TOOL_DECLARATIONS = [
@@ -29,10 +30,15 @@ export const AI_TOOL_DECLARATIONS = [
   {
     name: "get_my_account",
     description:
-      "Angalia taarifa za akaunti ya mtumiaji aliyeingia: salio (TZS), jina, oda 5 za mwisho, na amana 5 za mwisho.",
+      "Angalia taarifa za akaunti ya mtumiaji aliyeingia: salio (TZS), affiliate_balance, referral_code, jina, oda 5 za mwisho (zilizosawazishwa live), na amana 5 za mwisho.",
     parameters: {
       type: "OBJECT",
-      properties: {},
+      properties: {
+        order_id: {
+          type: "INTEGER",
+          description: "Hiari: Namba ya oda (#ID) kama mteja anaulizia oda mahususi.",
+        },
+      },
     },
   },
   {
@@ -82,21 +88,11 @@ export async function executeAiTool(
   const supabase = await createClient();
 
   if (name === "list_services") {
-    await syncServicePricesWithJap().catch(() => null);
-    let query = supabase
-      .from("services")
-      .select("id, platform, name, description, rate_per_1000, min_quantity, max_quantity, provider_service_id")
-      .eq("is_active", true)
-      .order("platform")
-      .order("rate_per_1000");
-
+    const allServices = await getCachedActiveServices();
     const platform = typeof args.platform === "string" ? args.platform.trim().toLowerCase() : "";
-    if (platform) query = query.eq("platform", platform);
-
-    const { data, error } = await query;
-    if (error) return { ok: false, error: error.message };
-
-    const rows = (data ?? []) as Pick<
+    const rows = (platform
+      ? allServices.filter((s) => s.platform === platform)
+      : allServices) as Pick<
       Service,
       "id" | "platform" | "name" | "description" | "rate_per_1000" | "min_quantity" | "max_quantity" | "provider_service_id"
     >[];
@@ -132,27 +128,48 @@ export async function executeAiTool(
   }
 
   if (name === "get_my_account") {
-    const [{ data: profile }, { data: orders }, { data: deposits }] = await Promise.all([
-      supabase.from("profiles").select("full_name, email, phone, balance").eq("id", user.id).single(),
-      supabase
-        .from("orders")
-        .select("id, service_name, platform, quantity, cost, status, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(5),
-      supabase
-        .from("transactions")
-        .select("id, amount, method, reference, status, note, created_at")
-        .eq("user_id", user.id)
-        .eq("type", "deposit")
-        .order("created_at", { ascending: false })
-        .limit(5),
-    ]);
+    await syncOpenOrders({ userId: user.id, maxAgeMs: 5_000 }).catch(() => null);
+    const specificOrderId = Number(args.order_id ?? 0);
+
+    const [{ data: profile }, { data: orders }, { data: deposits }, specificOrderRes, { count: referredCount }] =
+      await Promise.all([
+        supabase
+          .from("profiles")
+          .select("full_name, email, phone, balance, affiliate_balance, referral_code")
+          .eq("id", user.id)
+          .single(),
+        supabase
+          .from("orders")
+          .select("id, service_name, platform, quantity, remains, cost, status, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(5),
+        supabase
+          .from("transactions")
+          .select("id, amount, method, reference, status, note, created_at")
+          .eq("user_id", user.id)
+          .eq("type", "deposit")
+          .order("created_at", { ascending: false })
+          .limit(5),
+        specificOrderId > 0
+          ? supabase
+              .from("orders")
+              .select("id, service_name, platform, link, quantity, remains, cost, status, refunded, created_at")
+              .eq("user_id", user.id)
+              .eq("id", specificOrderId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        supabase
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .eq("referred_by", user.id),
+      ]);
 
     return {
       ok: true,
       loggedIn: true,
-      profile,
+      profile: profile ? { ...profile, referredCount: referredCount ?? 0 } : null,
+      specificOrder: specificOrderRes.data ?? null,
       recentOrders: orders ?? [],
       recentDeposits: deposits ?? [],
     };

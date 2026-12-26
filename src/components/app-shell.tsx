@@ -21,6 +21,7 @@ import {
   Code2,
   Gift,
   MessageSquareWarning,
+  Bot,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -44,6 +45,7 @@ const ICONS: Record<string, LucideIcon> = {
   api: Code2,
   affiliate: Gift,
   report: MessageSquareWarning,
+  bot: Bot,
 };
 
 export type NavItem = {

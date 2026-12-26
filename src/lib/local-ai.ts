@@ -1,8 +1,10 @@
+import { getActiveAiKnowledge, matchKnowledgeEntry } from "@/lib/ai-knowledge";
 import { executeAiTool } from "@/lib/ai-tools";
 import { calcBulkDiscount } from "@/lib/discounts";
 import { formatNumber, formatTZS } from "@/lib/format";
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
+export type LocalAiMatch = { reply: string; matchedKbId?: number; imageUrl?: string };
 
 type ServiceRow = {
   id: number;
@@ -19,7 +21,22 @@ type AccountSnapshot = {
   ok: boolean;
   loggedIn?: boolean;
   error?: string;
-  profile?: { full_name?: string | null; phone?: string | null; balance?: number };
+  profile?: {
+    full_name?: string | null;
+    phone?: string | null;
+    balance?: number;
+    affiliate_balance?: number;
+    referral_code?: string | null;
+    referredCount?: number;
+  };
+  specificOrder?: {
+    id: number;
+    service_name: string;
+    quantity: number;
+    remains: number | null;
+    cost: number;
+    status: string;
+  } | null;
   recentOrders?: { id: number; service_name: string; quantity: number; cost: number; status: string }[];
   recentDeposits?: { amount: number; method: string; status: string; reference?: string | null }[];
 };
@@ -128,26 +145,35 @@ function isSimpleGreeting(norm: string): boolean {
 }
 
 function matchFaq(norm: string): string | null {
-  if (/(kuzafasta ni nini|kuhusu kuzafasta|mnauza nini|munafanya nini)/.test(norm)) {
-    return "Kuzafasta ni jukwaa la SMM (Social Media Marketing) la Tanzania linalokupa followers, likes, views, comments na subscribers wa Instagram, TikTok, YouTube, Facebook, X na Telegram kwa bei nafuu za TZS.";
+  if (/(kuzafasta ni nini|kuhusu kuzafasta|mnauza nini|munafanya nini|what is kuzafasta|about kuzafasta)/.test(norm)) {
+    return "Kuzafasta ni jukwaa la SMM la Tanzania linalokupa followers, likes, views, comments, subscribers, story views na website traffic visitors kwenye Instagram, TikTok, YouTube, Facebook, X, Telegram na Website kwa bei nafuu za TZS.";
   }
-  if (/(password|nenosiri|siri|usalama|kuibiwa|fungiwa|ban)/.test(norm)) {
-    return "Ni salama 100%! Hatuombi password ya akaunti yako kamwe — tunahitaji link tu na akaunti iwe Public wakati wa oda.";
+  if (/(affiliate|alika|kamisheni|referral|mwaliko|pata 5%|earn 5%)/.test(norm)) {
+    return "Kwenye kipengele cha Alika & Pata 5% (/dashboard/affiliate), unapata kamisheni ya 5% maisha yote kwa kila oda iliyokamilika inayowekwa na wateja uliowaalika kupitia link yako. Salio la affiliate linaweza kuhamishiwa kwenye wallet yako (kuanzia TZS 500) au kutolewa kwenda kwenye simu kupitia Admin (kuanzia TZS 10,000).";
   }
-  if (/(nitawezaje|jinsi ya|namna ya).*(weka salio|lipa|malipo|deposit)/.test(norm) || /(njia za malipo|mnakubali m-pesa|airtel|halopesa|mixx)/.test(norm)) {
+  if (/(reseller|api\/v2|api key|funguo ya api|panel yangu|muuzaji)/.test(norm)) {
+    return "Ndiyo! Kwenye /dashboard/api unaweza kutengeneza Reseller API Key na kuunganisha website au SMM panel yako na endpoint yetu ya /api/v2 (balance, services, add, status). Resellers wanapata bei za jumla zenye punguzo huku mfumo ukilinda faida pande zote.";
+  }
+  if (/(password|nenosiri|siri|usalama|kuibiwa|fungiwa|ban|safe)/.test(norm)) {
+    return "Ni salama 100%! Hatuombi password ya akaunti yako kamwe — tunahitaji link tu na akaunti iwe Public wakati wa oda. Kuingia Kuzafasta kunatumia PIN ya tarakimu 4 au Continue with Google.";
+  }
+  if (/(nitawezaje|jinsi ya|namna ya|how to|how do i).*(weka salio|lipa|malipo|deposit|add funds|top up)/.test(norm) || /(njia za malipo|mnakubali m-pesa|airtel|halopesa|mixx|payment method)/.test(norm)) {
     return "Unaweza kuweka salio moja kwa moja kwenye /dashboard/add-funds kupitia simu yako (USSD Push) kwa M-Pesa, Airtel Money, Mixx by Yas au HaloPesa (kuanzia TZS 1,000), na salio linaingia papo hapo.";
   }
-  if (/(muda gani|inaanza lini|linachukua muda|haraka gani)/.test(norm)) {
+  if (/(muda gani|inaanza lini|linachukua muda|haraka gani|how long|delivery time)/.test(norm)) {
     return "Oda nyingi zinaanza ndani ya dakika 0 hadi saa 2 baada ya kuwekwa, na hali yake inasasishwa live kwenye /dashboard/orders.";
   }
-  if (/(ikishindikana|refund|rejesha|kurudishwa|cancelled|partial|withdraw|kutoa pesa|kutoa salio)/.test(norm)) {
-    return "Oda ikighairiwa (Cancelled) au kukamilika sehemu (Partial), salio linarudishwa kwenye wallet yako ndani ya mfumo ili utumie kuagiza huduma nyingine. Kumbuka: baada ya kuweka salio kwenye wallet, hatuna huduma ya kurudisha pesa taslimu (No Refund) wala kutoa pesa (No Withdraw) — unapaswa kutumia salio kununua huduma zilizopo kwenye mfumo.";
+  if (/(ikishindikana|refund|rejesha|kurudishwa|cancelled|partial|withdraw|kutoa pesa|kutoa salio|cash out)/.test(norm)) {
+    return "Oda ikighairiwa (Cancelled) au kukamilika sehemu (Partial), salio linarudishwa kwenye wallet yako ndani ya mfumo ili utumie kuagiza huduma nyingine. Kumbuka: baada ya kuweka salio kwenye wallet, hatuna huduma ya kurudisha pesa taslimu (No Refund) wala kutoa pesa (No Withdraw) — salio ni kwa ajili ya huduma zilizopo kwenye mfumo pekee (isipokuwa salio la kamisheni za Affiliate /dashboard/affiliate).";
   }
-  if (/(punguzo|discount|10k|oda kubwa|jumla)/.test(norm)) {
+  if (/(ripoti tatizo|report issue|msaada wa picha|screenshot|24|48)/.test(norm)) {
+    return "Kama umejaribu Kuzafasta AI na bado tatizo halijatatulika, fungua ukurasa wa Ripoti Tatizo (/dashboard/report), chagua tatizo lako, andika maelezo safi chini ya maneno 400 na uambatanishe angalau screenshot 1 hadi 3 — timu itakujibu ndani ya masaa 24 hadi 48.";
+  }
+  if (/(punguzo|discount|10k|oda kubwa|jumla|bulk)/.test(norm)) {
     return "Ndiyo! Oda kuanzia 10,000+ zinapata punguzo kiotomatiki kwenye /dashboard/new-order: 10K+ (hadi 5%), 25K+ (hadi 10%), 50K+ (hadi 15%), na 100K+ (hadi 20%) kadiri huduma inavyoruhusu.";
   }
-  if (/(jisajili|fungua akaunti|ingia|login|register)/.test(norm) && !/(nimeweka|oda|salio)/.test(norm)) {
-    return "Kujisajili ni bure kwenye /register (unaweka username na namba yako ya simu tu — hakuna password!). Kama tayari una akaunti, ingia kupitia /login kwa namba yako ya simu.";
+  if (/(jisajili|fungua akaunti|ingia|login|register|google|pin|sign up)/.test(norm) && !/(nimeweka|oda|salio)/.test(norm)) {
+    return "Kujisajili ni bure kwenye /register (unaweka jina, namba ya simu na PIN ya tarakimu 4, au bofya Continue with Google). Kama tayari una akaunti, ingia kupitia /login.";
   }
   return null;
 }
@@ -181,13 +207,22 @@ async function handleDepositCheck(userText: string): Promise<string> {
   return `Nimekagua muamala ${first?.reference ?? ""} (${formatTZS(first?.amount ?? 0)}), bado unaonyesha hali ya kusubiri (${first?.gatewayStatus ?? "PENDING"}). Hakikisha umethibitisha PIN kwenye simu yako, kisha niambie nikague tena baada ya sekunde chache.`;
 }
 
-async function handleAccountSummary(asksOrders: boolean): Promise<string> {
-  const res = (await executeAiTool("get_my_account", {})) as AccountSnapshot;
+async function handleAccountSummary(asksOrders: boolean, specificOrderId?: number): Promise<string> {
+  const res = (await executeAiTool(
+    "get_my_account",
+    specificOrderId ? { order_id: specificOrderId } : {},
+  )) as AccountSnapshot;
   if (res.loggedIn === false) {
     return "Hujaingia kwenye akaunti bado. Ingia kupitia /login ili uone salio na oda zako.";
   }
   if (!res.ok || !res.profile) {
     return res.error || "Imeshindikana kupata taarifa za akaunti kwa sasa.";
+  }
+
+  if (specificOrderId && res.specificOrder) {
+    const o = res.specificOrder;
+    const remNote = o.remains !== null ? ` · Zilizobaki: ${formatNumber(o.remains)}` : "";
+    return `Oda #${o.id} (${o.service_name}): Hali ya sasa ni **${o.status.toUpperCase()}** (${formatNumber(o.quantity)} · ${formatTZS(o.cost)}${remNote}).`;
   }
 
   const orders = res.recentOrders ?? [];
@@ -198,7 +233,11 @@ async function handleAccountSummary(asksOrders: boolean): Promise<string> {
     return `Salio lako ni ${formatTZS(res.profile.balance ?? 0)}.\n\nOda zako za hivi karibuni:\n${lines.join("\n")}`;
   }
 
-  return `Habari ${res.profile.full_name || "mteja"}! Salio lako la sasa ni ${formatTZS(res.profile.balance ?? 0)}. Una jumla ya oda ${orders.length} za hivi karibuni (angalia zote kwenye /dashboard/orders).`;
+  const affPart =
+    Number(res.profile.affiliate_balance ?? 0) > 0
+      ? ` Salio la Affiliate (5%): ${formatTZS(res.profile.affiliate_balance)}.`
+      : "";
+  return `Habari ${res.profile.full_name || "mteja"}! Salio lako la wallet ni ${formatTZS(res.profile.balance ?? 0)}.${affPart} Una jumla ya oda ${orders.length} za hivi karibuni (/dashboard/orders).`;
 }
 
 async function handleServiceList(platform?: string, serviceType?: string): Promise<string> {
@@ -334,39 +373,58 @@ async function handleOrderAssistant(history: ChatMessage[]): Promise<string | nu
  * Hushughulikia majukumu yote ya msingi ya Kuzafasta kabla ya kuhitaji AI ya nje.
  * Hurejesha `null` pekee kama swali linahitaji ufafanuzi mpana/mpangilio wa nje.
  */
-export async function tryLocalAiResponse(history: ChatMessage[]): Promise<string | null> {
+export async function tryLocalAiResponse(history: ChatMessage[]): Promise<LocalAiMatch | null> {
   const lastText = history[history.length - 1]?.text?.trim() ?? "";
   if (!lastText) return null;
 
   const norm = normalizeText(lastText);
 
   if (isSimpleGreeting(norm)) {
-    return "Habari! Karibu Kuzafasta AI. Naweza kukusaidia:\n• Kuona bei za huduma zote\n• Kukagua malipo yako yaliyosubiri\n• Kukagua salio na oda zako\n• Kukuwekea oda papo hapo\n\nUngependa nikusaidie nini leo?";
+    return {
+      reply:
+        "Habari! Karibu Kuzafasta AI. Unaweza kuandika, kupakia **picha/screenshot**, au kurekodi **voice note**. Naweza kukusaidia:\n• Kuona bei za huduma zote\n• Kukagua malipo na kusoma screenshot ya muamala\n• Kukagua salio, oda, Affiliate (5%) na Reseller API\n• Kukuwekea oda papo hapo",
+    };
   }
 
   // 1. Kagua malipo ya Add Funds
   if (
-    /(haijaingia|haijafika|haijakubali|nimeweka pesa|nimefanya malipo|kagua malipo|kagua muamala|add funds|muamala wangu|nimelipa)/.test(
+    /(haijaingia|haijafika|haijakubali|nimeweka pesa|nimefanya malipo|kagua malipo|kagua muamala|add funds|muamala wangu|nimelipa|missing deposit|check payment)/.test(
       norm,
     ) ||
     Boolean(extractReference(lastText))
   ) {
-    return handleDepositCheck(lastText);
+    return { reply: await handleDepositCheck(lastText) };
   }
 
-  // 2. Kagua salio au oda za mtumiaji
-  if (/(salio langu|salio ni|balance|akaunti yangu|oda zangu|historia ya oda)/.test(norm)) {
-    const asksOrders = /(oda zangu|historia)/.test(norm);
-    return handleAccountSummary(asksOrders);
+  // 2. Kagua oda mahususi (#12) au salio / oda za mtumiaji
+  const orderIdMatch = lastText.match(/\boda\s*#?(\d{1,7})\b|\border\s*#?(\d{1,7})\b/i);
+  const specificOrderId = orderIdMatch ? Number(orderIdMatch[1] || orderIdMatch[2]) : undefined;
+  if (
+    specificOrderId ||
+    /(salio langu|salio ni|my balance|akaunti yangu|oda zangu|my orders|historia ya oda)/.test(norm)
+  ) {
+    const asksOrders = /(oda|order|historia|status)/.test(norm);
+    return { reply: await handleAccountSummary(asksOrders, specificOrderId) };
   }
 
-  // 3. Maswali ya moja kwa moja ya FAQ
+  // 3. Mafunzo Rasmi ya Admin (Knowledge Base - 0 Gemini cost)
+  const kbEntries = await getActiveAiKnowledge();
+  const kbHit = matchKnowledgeEntry(lastText, kbEntries);
+  if (kbHit && !/(niwekee|agiza|weka oda|nataka kuweka)/.test(norm)) {
+    return {
+      reply: kbHit.answer,
+      matchedKbId: kbHit.id,
+      imageUrl: kbHit.image_url ?? undefined,
+    };
+  }
+
+  // 4. Maswali ya moja kwa moja ya FAQ (SW + EN)
   const faq = matchFaq(norm);
   if (faq && !/(niwekee|agiza|weka oda|nataka kuweka)/.test(norm)) {
-    return faq;
+    return { reply: faq };
   }
 
-  // 4. Ombi la kuweka oda (au mwendelezo wa oda iliyoanzishwa kwenye chat)
+  // 5. Ombi la kuweka oda (au mwendelezo wa oda iliyoanzishwa kwenye chat)
   const prevAssistant = history.length >= 2 ? history[history.length - 2]?.text ?? "" : "";
   const inOrderFlow =
     /link.*nikamilishe|nikamilishe oda|bajeti ya tzs ngapi|idadi gani/i.test(prevAssistant) &&
@@ -376,23 +434,23 @@ export async function tryLocalAiResponse(history: ChatMessage[]): Promise<string
       /^(ndiyo|ndio|sawa|weka|agiza|fanya)\b/i.test(norm.trim()));
 
   const hasOrderVerb =
-    /(weka oda|niwekee|nisaidie kuweka oda|nataka kuagiza|agiza|nunua|nataka (?:followers|likes|views|subscribers|comments|members|watch\s*time|watchtime))/.test(
+    /(weka oda|niwekee|nisaidie kuweka oda|nataka kuagiza|agiza|nunua|place order|buy |nataka (?:followers|likes|views|subscribers|comments|members|watch\s*time|watchtime|visitors|traffic))/.test(
       norm,
     ) || Boolean(extractUrl(lastText));
 
   if (hasOrderFlowOrDetails(hasOrderVerb, inOrderFlow)) {
     const orderReply = await handleOrderAssistant(history);
-    if (orderReply) return orderReply;
+    if (orderReply) return { reply: orderReply };
   }
 
-  // 5. Orodha ya huduma na bei
+  // 6. Orodha ya huduma na bei
   const platform = detectPlatform(lastText);
   const serviceType = detectServiceType(lastText);
   if (
-    /(bei|huduma|gharama|kiasi gani|ngapi|orodha|list|prices|cost)/.test(norm) &&
-    (platform !== undefined || serviceType !== undefined || /(huduma|bei za huduma|bei zikoje)/.test(norm))
+    /(bei|huduma|gharama|kiasi gani|ngapi|orodha|list|prices|cost|how much)/.test(norm) &&
+    (platform !== undefined || serviceType !== undefined || /(huduma|bei za huduma|bei zikoje|services)/.test(norm))
   ) {
-    return handleServiceList(platform, serviceType);
+    return { reply: await handleServiceList(platform, serviceType) };
   }
 
   return null;

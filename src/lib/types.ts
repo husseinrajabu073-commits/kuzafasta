@@ -92,4 +92,32 @@ export type SupportReport = {
   updated_at: string;
 };
 
+export type AiKnowledge = {
+  id: number;
+  topic: string;
+  keywords: string[];
+  answer: string;
+  image_url: string | null;
+  transcript: string | null;
+  hit_count: number;
+  is_active: boolean;
+  source: "admin" | "suggested";
+  created_at: string;
+  updated_at: string;
+};
+
+export type AiChatLog = {
+  id: number;
+  user_id: string | null;
+  question: string;
+  reply: string;
+  engine: string;
+  matched_kb_id: number | null;
+  has_image: boolean;
+  has_voice: boolean;
+  needs_review: boolean;
+  reviewed: boolean;
+  created_at: string;
+};
+
 export type ActionState = { ok?: boolean; error?: string; message?: string } | null;

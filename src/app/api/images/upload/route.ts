@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { createClient } from "@/utils/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { isImgbbConfigured, uploadToImgbb } from "@/lib/imgbb";
@@ -14,11 +15,12 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [{ data: { user } }, adminOk] = await Promise.all([
+    supabase.auth.getUser(),
+    isAdminAuthenticated(),
+  ]);
 
-  if (!user) {
+  if (!user && !adminOk) {
     return NextResponse.json({ error: "Hujaingia kwenye akaunti." }, { status: 401 });
   }
 
