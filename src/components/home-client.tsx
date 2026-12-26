@@ -356,6 +356,7 @@ export function HomeClient({ pricingSlot }: { pricingSlot: React.ReactNode }) {
                 <li><Link href="/login" className="hover:text-emerald-700">{t.nav.login}</Link></li>
                 <li><Link href="/privacy" className="hover:text-emerald-700">{t.footer.privacy}</Link></li>
                 <li><Link href="/terms" className="hover:text-emerald-700">{t.footer.terms}</Link></li>
+                <li><Link href="/dashboard/report" className="hover:text-emerald-700">{t.footer.reportIssue}</Link></li>
               </ul>
             </div>
             <div>

@@ -230,3 +230,24 @@ export async function saveResellerSettingsAction(
   refresh();
   return { ok: true, message: "Mipangilio ya Reseller API imehifadhiwa." };
 }
+
+export async function updateSupportReportAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id"));
+  const status = String(formData.get("status") ?? "").trim();
+  const adminReply = String(formData.get("admin_reply") ?? "").trim() || null;
+
+  if (!Number.isInteger(id) || id <= 0) return;
+  if (!["pending", "in_review", "resolved", "dismissed"].includes(status)) return;
+
+  await db
+    .from("support_reports")
+    .update({
+      status,
+      admin_reply: adminReply,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  refresh();
+}

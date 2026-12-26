@@ -79,4 +79,17 @@ export type Transaction = {
   created_at: string;
 };
 
+export type SupportReport = {
+  id: number;
+  user_id: string;
+  category: string;
+  description: string;
+  screenshots: string[];
+  contact_phone: string | null;
+  status: "pending" | "in_review" | "resolved" | "dismissed";
+  admin_reply: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ActionState = { ok?: boolean; error?: string; message?: string } | null;

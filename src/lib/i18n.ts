@@ -102,6 +102,7 @@ export const TRANSLATIONS = {
       supportHeading: "Msaada",
       privacy: "Sera ya Faragha",
       terms: "Masharti ya Matumizi",
+      reportIssue: "Ripoti Tatizo",
       copyright: "© Kuzafasta. Haki zote zimehifadhiwa.",
     },
     pricingCatalog: {
@@ -268,6 +269,7 @@ export const TRANSLATIONS = {
       supportHeading: "Support",
       privacy: "Privacy Policy",
       terms: "Terms of Service",
+      reportIssue: "Report an Issue",
       copyright: "© Kuzafasta. All rights reserved.",
     },
     pricingCatalog: {

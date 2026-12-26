@@ -11,6 +11,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard/api", label: "API ya Wauzaji", labelEn: "Reseller API", icon: "api" },
   { href: "/dashboard/affiliate", label: "Alika & Pata 5%", labelEn: "Affiliate (5%)", icon: "affiliate" },
   { href: "/dashboard/profile", label: "Wasifu Wangu", labelEn: "My Profile", icon: "profile" },
+  { href: "/dashboard/report", label: "Ripoti Tatizo", labelEn: "Report an Issue", icon: "report" },
   { href: "#kuzafasta-ai", label: "Msaada (Kuzafasta AI)", labelEn: "Support (Kuzafasta AI)", icon: "support", action: "open-ai" },
 ];
 

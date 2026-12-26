@@ -20,6 +20,7 @@ import {
   User,
   Code2,
   Gift,
+  MessageSquareWarning,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -42,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
   profile: User,
   api: Code2,
   affiliate: Gift,
+  report: MessageSquareWarning,
 };
 
 export type NavItem = {
