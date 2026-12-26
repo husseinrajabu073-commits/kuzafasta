@@ -33,22 +33,22 @@ export default function AffiliatePage() {
 
 async function AffiliateLoader() {
   const profile = await requireProfile();
-  const referralCode = await ensureUserReferralCode(profile.id, profile.full_name);
+  const referralCode = profile.referral_code
+    ? profile.referral_code
+    : await ensureUserReferralCode(profile.id, profile.full_name);
 
   const admin = createAdminClient();
   let referredCount = 0;
   let commissions: AffiliateCommission[] = [];
   let payouts: AffiliatePayout[] = [];
-  let affiliateBalance = Number(profile.affiliate_balance ?? 0);
+  const affiliateBalance = Number(profile.affiliate_balance ?? 0);
 
   if (admin) {
     const [
-      { data: profRow },
       { count },
       { data: commRows },
       { data: payoutRows },
     ] = await Promise.all([
-      admin.from("profiles").select("affiliate_balance").eq("id", profile.id).maybeSingle(),
       admin
         .from("profiles")
         .select("id", { count: "exact", head: true })
@@ -67,9 +67,6 @@ async function AffiliateLoader() {
         .limit(50),
     ]);
 
-    if (profRow && profRow.affiliate_balance !== undefined) {
-      affiliateBalance = Number(profRow.affiliate_balance);
-    }
     referredCount = count ?? 0;
     commissions = (commRows ?? []) as AffiliateCommission[];
     payouts = (payoutRows ?? []) as AffiliatePayout[];

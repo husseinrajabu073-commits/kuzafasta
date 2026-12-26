@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/utils/supabase/server";
 import { isMobileMoneyTzPhone, normalizeTzPhone } from "@/lib/phone";
-import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { TxStatusBadge } from "@/components/status-badge";
@@ -12,6 +11,10 @@ import { DepositForm } from "./deposit-form";
 import type { Transaction } from "@/lib/types";
 
 export const metadata = { title: "Weka Salio" };
+
+function fifteenMinsAgoMs() {
+  return Date.now() - 15 * 60_000;
+}
 
 export default function AddFundsPage() {
   return (
@@ -36,20 +39,13 @@ export default function AddFundsPage() {
 
 async function DepositLoader() {
   const profile = await requireProfile();
-  const [syncRes, { data }] = await Promise.all([
-    syncPendingGatewayDeposits(profile.id, 8_000).catch(() => ({
-      checked: 0,
-      credited: 0,
-      stuckCutoffMs: 0,
-      recentCutoffMs: 0,
-    })),
-    (await createClient())
-      .from("transactions")
-      .select("*")
-      .eq("user_id", profile.id)
-      .order("created_at", { ascending: false })
-      .limit(50),
-  ]);
+  const recentCutoffMs = fifteenMinsAgoMs();
+  const { data } = await (await createClient())
+    .from("transactions")
+    .select("*")
+    .eq("user_id", profile.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
   const txs = (data ?? []) as Transaction[];
 
   const normalizedProfilePhone = normalizeTzPhone(profile.phone ?? "");
@@ -61,7 +57,7 @@ async function DepositLoader() {
       t.status === "pending" &&
       t.reference &&
       (t.method === "pressopay" || t.method === "harakapay") &&
-      new Date(t.created_at).getTime() >= syncRes.recentCutoffMs,
+      new Date(t.created_at).getTime() >= recentCutoffMs,
   );
 
   const initialCheckout = recentPending?.reference

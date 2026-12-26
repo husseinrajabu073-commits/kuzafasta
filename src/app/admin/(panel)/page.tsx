@@ -20,12 +20,10 @@ import { PLATFORMS } from "@/lib/constants";
 import { isHarakaConfigured } from "@/lib/harakapay";
 import { isPresssoConfigured } from "@/lib/pressopay";
 import { getSmmBalance, isSmmConfigured } from "@/lib/smm";
-import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
 import {
   evaluateServiceProfit,
   getCachedSmmServicesMap,
   getPricingConfig,
-  syncServicePricesWithJap,
 } from "@/lib/pricing-guard";
 import { Bi } from "@/components/bi";
 import { PlatformIcon } from "@/components/platform-icon";
@@ -121,16 +119,8 @@ function build14DayBuckets(now: Date): { sinceIso: string; buckets: DailyStat[];
 
 async function Stats() {
   const supabase = await getAdminDb();
-  const [, depositSync] = await Promise.all([
-    syncServicePricesWithJap().catch(() => null),
-    syncPendingGatewayDeposits(undefined, 15_000).catch(() => ({
-      checked: 0,
-      credited: 0,
-      stuckCutoffMs: 0,
-    })),
-  ]);
   const now = new Date();
-  const twoMinsAgoIso = new Date(depositSync.stuckCutoffMs).toISOString();
+  const twoMinsAgoIso = new Date(now.getTime() - 2 * 60_000).toISOString();
   const monthStartIso = getDarMonthStartIso(now);
   const { sinceIso: chartStartIso, buckets: dailyBuckets, map: dailyMap } = build14DayBuckets(now);
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearAdminSession, getAdminDb } from "@/lib/admin-auth";
 import { processAffiliateCommissionForOrder } from "@/lib/affiliate";
@@ -140,6 +140,7 @@ export async function saveServiceAction(_prev: ActionState, formData: FormData):
       parsed.data.provider_service_id,
     );
   }
+  updateTag("active-services");
   refresh();
   return { ok: true, message: id ? "Huduma imesasishwa." : "Huduma imeongezwa." };
 }
@@ -147,6 +148,7 @@ export async function saveServiceAction(_prev: ActionState, formData: FormData):
 export async function deleteServiceAction(formData: FormData) {
   const db = await getAdminDb();
   await db.from("services").delete().eq("id", Number(formData.get("id")));
+  updateTag("active-services");
   refresh();
 }
 
@@ -170,10 +172,12 @@ export async function savePricingConfigAction(
   });
   if (!res.ok) return { error: res.error ?? "Imeshindikana kuhifadhi mipangilio." };
 
+  updateTag("pricing-config");
   let synced = 0;
   if (autoSyncPrices) {
     const syncRes = await syncServicePricesWithJap({ force: true });
     synced = syncRes.updated;
+    updateTag("active-services");
   }
 
   refresh();
@@ -200,6 +204,7 @@ export async function applySingleServicePriceAction(formData: FormData) {
   if (data) {
     await syncServiceMarginBaseline(id, rate, data.provider_service_id);
   }
+  updateTag("active-services");
   refresh();
 }
 
@@ -227,6 +232,7 @@ export async function saveResellerSettingsAction(
   });
   if (!res.ok) return { error: res.error ?? "Imeshindikana kuhifadhi mipangilio ya Reseller API." };
 
+  updateTag("pricing-config");
   refresh();
   return { ok: true, message: "Mipangilio ya Reseller API imehifadhiwa." };
 }

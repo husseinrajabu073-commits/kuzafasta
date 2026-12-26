@@ -15,7 +15,6 @@ import {
   evaluateResellerPricing,
   getCachedSmmServicesMap,
   getPricingConfig,
-  syncServicePricesWithJap,
 } from "@/lib/pricing-guard";
 import type { Order, Profile, Service } from "@/lib/types";
 import { ResellerSettingsForm } from "./reseller-settings-form";
@@ -56,11 +55,10 @@ async function ResellersLoader({
   const q = (sp?.q ?? "").trim();
   const db = await getAdminDb();
 
-  const [resellerKeys, , config, japMap, { data: activeServices }] = await Promise.all([
+  const [resellerKeys, config, japMap, { data: activeServices }] = await Promise.all([
     listResellersWithKeys(),
-    syncServicePricesWithJap().catch(() => null),
-    getPricingConfig(true),
-    getCachedSmmServicesMap(true),
+    getPricingConfig(false),
+    getCachedSmmServicesMap(false),
     db.from("services").select("*").eq("is_active", true).order("platform").order("rate_per_1000"),
   ]);
 

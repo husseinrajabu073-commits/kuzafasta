@@ -1,11 +1,9 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { HomeClient } from "@/components/home-client";
 import { PricingCatalog, type PricingItem } from "@/components/pricing-catalog";
 import { PLATFORMS } from "@/lib/constants";
 import { isSupabaseConfigured } from "@/lib/env";
-import { syncServicePricesWithJap } from "@/lib/pricing-guard";
-import { createClient } from "@/utils/supabase/server";
+import { getCachedActiveServices } from "@/lib/pricing-guard";
 
 const PLATFORM_ORDER = new Map<string, number>(PLATFORMS.map((p, i) => [p.id, i]));
 
@@ -48,17 +46,10 @@ export default function Home() {
 }
 
 async function LivePricing() {
-  await connection();
   let items = DEFAULT_PRICING;
   if (isSupabaseConfigured()) {
     try {
-      const supabase = await createClient();
-      await syncServicePricesWithJap().catch(() => null);
-      const { data } = await supabase
-        .from("services")
-        .select("id, platform, name, description, rate_per_1000, min_quantity")
-        .eq("is_active", true)
-        .order("id", { ascending: true });
+      const data = await getCachedActiveServices();
       if (data && data.length > 0) {
         items = ([...data] as PricingItem[]).sort((a, b) => {
           const pa = PLATFORM_ORDER.get(a.platform) ?? 99;

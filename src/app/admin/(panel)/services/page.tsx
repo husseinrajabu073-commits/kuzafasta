@@ -14,7 +14,6 @@ import {
   getCachedSmmServicesMap,
   getPricingConfig,
   getTargetMarginsMap,
-  syncServicePricesWithJap,
 } from "@/lib/pricing-guard";
 import { ProfitGuardPanel } from "./profit-guard-panel";
 import type { Service } from "@/lib/types";
@@ -37,11 +36,10 @@ export default function ServicesPage() {
 
 async function ServicesList() {
   const supabase = await getAdminDb();
-  await syncServicePricesWithJap().catch(() => null);
   const [{ data }, config, japMap, targetMap] = await Promise.all([
     supabase.from("services").select("*").order("platform").order("rate_per_1000"),
-    getPricingConfig(true),
-    getCachedSmmServicesMap(true),
+    getPricingConfig(false),
+    getCachedSmmServicesMap(false),
     getTargetMarginsMap(),
   ]);
   const services = (data ?? []) as Service[];

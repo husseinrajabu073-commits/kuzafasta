@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { Profile } from "@/lib/types";
 
-/** Data Access Layer: hakikisha mtumiaji ameingia na urudishe profile yake. */
-export async function requireProfile(): Promise<Profile> {
+/** Data Access Layer: hakikisha mtumiaji ameingia na urudishe profile yake (ina-dedupe ndani ya request moja). */
+export const requireProfile = cache(async (): Promise<Profile> => {
   if (!isSupabaseConfigured()) redirect("/setup");
   const supabase = await createClient();
   const {
@@ -46,4 +47,4 @@ export async function requireProfile(): Promise<Profile> {
     full_name: typed.full_name || metaName,
     avatar_url: avatarUrl,
   };
-}
+});

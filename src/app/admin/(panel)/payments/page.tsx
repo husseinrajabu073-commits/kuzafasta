@@ -7,7 +7,6 @@ import {
   isUuidLike,
   matchesAdminQuery,
 } from "@/lib/admin-search";
-import { syncPendingGatewayDeposits } from "@/lib/smm-sync";
 import { AdminSearchBar } from "@/components/admin-search-bar";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
@@ -18,6 +17,10 @@ import { reviewDepositAction, syncGatewayDepositsAction } from "@/app/admin/acti
 import type { Transaction } from "@/lib/types";
 
 export const metadata = { title: "Malipo" };
+
+function twoMinsAgoMs() {
+  return Date.now() - 2 * 60_000;
+}
 
 type AdminDepositRow = Transaction & {
   profiles: { email: string | null; full_name: string | null; phone: string | null } | null;
@@ -51,12 +54,7 @@ async function Deposits({
   const sp = await searchParams;
   const q = (sp?.q ?? "").trim();
   const supabase = await getAdminDb();
-  const syncRes = await syncPendingGatewayDeposits(undefined, 8_000).catch(() => ({
-    checked: 0,
-    credited: 0,
-    stuckCutoffMs: 0,
-  }));
-  const twoMinsAgo = syncRes.stuckCutoffMs;
+  const twoMinsAgo = twoMinsAgoMs();
 
   const { data } = await supabase
     .from("transactions")

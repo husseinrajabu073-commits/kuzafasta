@@ -29,7 +29,10 @@ export function isSmmConfigured() {
   return Boolean(url && key);
 }
 
-async function smmPost<T>(payload: Record<string, unknown>): Promise<T> {
+async function smmPost<T>(
+  payload: Record<string, unknown>,
+  opts?: { noStore?: boolean; timeoutMs?: number },
+): Promise<T> {
   const { url, key } = getSmmConfig();
   if (!url || !key) {
     throw new Error("SMM Provider API haijasanidiwa.");
@@ -38,7 +41,8 @@ async function smmPost<T>(payload: Record<string, unknown>): Promise<T> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key, ...payload }),
-    cache: "no-store",
+    ...(opts?.noStore === false ? {} : { cache: "no-store" as const }),
+    signal: AbortSignal.timeout(opts?.timeoutMs ?? 6000),
   });
   if (!res.ok) {
     throw new Error(`SMM Provider imeshindwa kujibu (${res.status}).`);
@@ -47,13 +51,17 @@ async function smmPost<T>(payload: Record<string, unknown>): Promise<T> {
 }
 
 export async function getSmmBalance() {
-  return smmPost<{ balance?: string; currency?: string; error?: string }>({
-    action: "balance",
-  });
+  return smmPost<{ balance?: string; currency?: string; error?: string }>(
+    { action: "balance" },
+    { timeoutMs: 3000 },
+  );
 }
 
-export async function listSmmServices() {
-  return smmPost<SmmServiceItem[]>({ action: "services" });
+export async function listSmmServices(opts?: { noStore?: boolean }) {
+  return smmPost<SmmServiceItem[]>(
+    { action: "services" },
+    { noStore: opts?.noStore ?? true, timeoutMs: 8000 },
+  );
 }
 
 export async function addSmmOrder(input: {

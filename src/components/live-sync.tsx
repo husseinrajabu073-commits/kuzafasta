@@ -56,20 +56,22 @@ export function UserLiveSync({ userId }: { userId: string }) {
       }
     };
 
-    void syncNow();
+    const bootTimer = setTimeout(() => {
+      void syncNow();
+    }, 1_500);
     const timer = setInterval(() => {
       void syncNow();
-    }, 15_000);
+    }, 20_000);
 
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         void syncNow();
-        router.refresh();
       }
     };
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      clearTimeout(bootTimer);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       void supabase.removeChannel(channel);
@@ -93,23 +95,41 @@ export function AdminLiveSync() {
     const tick = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        await fetch("/api/admin/smm/sync", { method: "POST" });
+        const res = await fetch("/api/admin/smm/sync", { method: "POST" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          updated?: number;
+          updatedPrices?: number;
+          creditedDeposits?: number;
+        };
+        if (
+          (json.updated ?? 0) > 0 ||
+          (json.updatedPrices ?? 0) > 0 ||
+          (json.creditedDeposits ?? 0) > 0
+        ) {
+          router.refresh();
+        }
       } catch {
         // Ignore transient errors
       }
-      router.refresh();
     };
 
+    const bootTimer = setTimeout(() => {
+      void tick();
+    }, 1_500);
     const timer = setInterval(() => {
       void tick();
-    }, 15_000);
+    }, 20_000);
 
     const onVisible = () => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible") {
+        void tick();
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      clearTimeout(bootTimer);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };

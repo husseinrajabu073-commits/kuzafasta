@@ -1,11 +1,9 @@
 import { Suspense } from "react";
 import { requireProfile } from "@/lib/auth";
-import { createClient } from "@/utils/supabase/server";
-import { getSafeDiscountMapForServices, syncServicePricesWithJap } from "@/lib/pricing-guard";
+import { getCachedActiveServices, getSafeDiscountMapForServices } from "@/lib/pricing-guard";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
 import { NewOrderForm } from "./new-order-form";
-import type { Service } from "@/lib/types";
 
 export const metadata = { title: "Oda Mpya" };
 
@@ -31,16 +29,10 @@ export default function NewOrderPage() {
 }
 
 async function FormLoader() {
-  const profile = await requireProfile();
-  await syncServicePricesWithJap().catch(() => null);
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("services")
-    .select("*")
-    .eq("is_active", true)
-    .order("platform")
-    .order("rate_per_1000");
-  const services = (data ?? []) as Service[];
+  const [profile, services] = await Promise.all([
+    requireProfile(),
+    getCachedActiveServices(),
+  ]);
   const maxDiscountByServiceId = await getSafeDiscountMapForServices(services);
   return (
     <NewOrderForm

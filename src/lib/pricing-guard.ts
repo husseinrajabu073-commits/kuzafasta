@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { isSmmConfigured, listSmmServices, type SmmServiceItem } from "@/lib/smm";
 import type { Service } from "@/lib/types";
@@ -52,7 +53,6 @@ const CFG_KEYS = {
 
 const SVC_PCT_PREFIX = "svc_pct:";
 
-let cachedConfig: { value: PricingConfig; expiresAt: number } | null = null;
 let cachedJapMap: { value: Map<string, SmmServiceItem>; expiresAt: number } | null = null;
 let lastPriceSyncAt = 0;
 let activePriceSync: Promise<{ checked: number; updated: number }> | null = null;
@@ -69,12 +69,7 @@ export function roundNiceTzs(amount: number): number {
   return Math.max(step, Math.round(amount / step) * step);
 }
 
-export async function getPricingConfig(bypassCache = false): Promise<PricingConfig> {
-  const now = Date.now();
-  if (!bypassCache && cachedConfig && cachedConfig.expiresAt > now) {
-    return cachedConfig.value;
-  }
-
+async function fetchPricingConfigRaw(): Promise<PricingConfig> {
   const db = createAdminClient();
   if (!db) return DEFAULT_CONFIG;
 
@@ -91,7 +86,7 @@ export async function getPricingConfig(bypassCache = false): Promise<PricingConf
     const resDiscRaw = map.get(CFG_KEYS.resellerDiscountPct);
     const resMinRaw = map.get(CFG_KEYS.resellerMinProfitPct);
 
-    const value: PricingConfig = {
+    return {
       usdToTzs: usdRaw && usdRaw >= 1000 ? usdRaw : DEFAULT_CONFIG.usdToTzs,
       minProfitPct:
         pctRaw !== undefined && pctRaw >= 0 && pctRaw <= 500
@@ -107,12 +102,23 @@ export async function getPricingConfig(bypassCache = false): Promise<PricingConf
           ? resMinRaw
           : DEFAULT_CONFIG.resellerMinProfitPct,
     };
-
-    cachedConfig = { value, expiresAt: now + 30_000 };
-    return value;
   } catch {
     return DEFAULT_CONFIG;
   }
+}
+
+async function fetchPricingConfigCached(): Promise<PricingConfig> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("pricing-config");
+  return fetchPricingConfigRaw();
+}
+
+export async function getPricingConfig(bypassCache = false): Promise<PricingConfig> {
+  if (!bypassCache) {
+    return fetchPricingConfigCached();
+  }
+  return fetchPricingConfigRaw();
 }
 
 export async function savePricingConfig(next: PricingConfig): Promise<{ ok: boolean; error?: string }> {
@@ -163,17 +169,43 @@ export async function savePricingConfig(next: PricingConfig): Promise<{ ok: bool
 
   if (error) return { ok: false, error: error.message };
 
-  cachedConfig = {
-    value: {
-      usdToTzs,
-      minProfitPct,
-      autoSyncPrices: next.autoSyncPrices,
-      resellerDiscountPct,
-      resellerMinProfitPct,
-    },
-    expiresAt: Date.now() + 30_000,
-  };
+  revalidateTag("pricing-config", "max");
   return { ok: true };
+}
+
+async function fetchSlimJapItemsCached(): Promise<SmmServiceItem[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("jap-services");
+  if (!isSmmConfigured()) return [];
+  try {
+    const list = await listSmmServices({ noStore: false });
+    if (!Array.isArray(list)) return [];
+    return list.map((item) => ({
+      service: item.service,
+      name: item.name,
+      rate: item.rate,
+      min: item.min,
+      max: item.max,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getCachedActiveServices(): Promise<Service[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("active-services");
+  const db = createAdminClient();
+  if (!db) return [];
+  const { data } = await db
+    .from("services")
+    .select("*")
+    .eq("is_active", true)
+    .order("platform")
+    .order("rate_per_1000");
+  return (data ?? []) as Service[];
 }
 
 export async function getCachedSmmServicesMap(bypassCache = false): Promise<Map<string, SmmServiceItem>> {
@@ -184,24 +216,31 @@ export async function getCachedSmmServicesMap(bypassCache = false): Promise<Map<
   }
 
   try {
-    const list = await listSmmServices();
+    const list = bypassCache
+      ? await listSmmServices({ noStore: true })
+      : await fetchSlimJapItemsCached();
     const map = new Map<string, SmmServiceItem>();
     if (Array.isArray(list)) {
       for (const item of list) {
         map.set(String(item.service), item);
       }
     }
-    cachedJapMap = { value: map, expiresAt: now + 60_000 };
+    if (map.size > 0) {
+      cachedJapMap = { value: map, expiresAt: now + 120_000 };
+    }
     return map;
   } catch {
     return cachedJapMap?.value ?? new Map();
   }
 }
 
-export async function getTargetMarginsMap(): Promise<Map<number, number>> {
+async function fetchTargetMarginsCached(): Promise<[number, number][]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("pricing-config");
   const db = createAdminClient();
-  const result = new Map<number, number>();
-  if (!db) return result;
+  const pairs: [number, number][] = [];
+  if (!db) return pairs;
 
   try {
     const { data } = await db
@@ -212,13 +251,17 @@ export async function getTargetMarginsMap(): Promise<Map<number, number>> {
     for (const row of data ?? []) {
       const id = Number(String(row.key).slice(SVC_PCT_PREFIX.length));
       if (Number.isInteger(id) && id > 0) {
-        result.set(id, Number(row.attempts) / 100);
+        pairs.push([id, Number(row.attempts) / 100]);
       }
     }
   } catch {
     // Ignore transient read issues
   }
-  return result;
+  return pairs;
+}
+
+export async function getTargetMarginsMap(): Promise<Map<number, number>> {
+  return new Map(await fetchTargetMarginsCached());
 }
 
 /**
@@ -536,6 +579,9 @@ export async function syncServicePricesWithJap(opts?: {
 
     if (baselineUpserts.length > 0) {
       await db.from("admin_login_guard").upsert(baselineUpserts);
+    }
+    if (updated > 0) {
+      revalidateTag("active-services", "max");
     }
 
     lastPriceSyncAt = Date.now();

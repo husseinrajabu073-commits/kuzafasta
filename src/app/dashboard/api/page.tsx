@@ -1,12 +1,11 @@
 import { Suspense } from "react";
 import { requireProfile } from "@/lib/auth";
 import { getUserApiKeyInfo } from "@/lib/api-keys";
-import { createClient } from "@/utils/supabase/server";
 import {
   evaluateResellerPricing,
+  getCachedActiveServices,
   getCachedSmmServicesMap,
   getPricingConfig,
-  syncServicePricesWithJap,
 } from "@/lib/pricing-guard";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
@@ -37,17 +36,10 @@ export default function ResellerApiPage() {
 
 async function ApiLoader() {
   const profile = await requireProfile();
-  const supabase = await createClient();
-  await syncServicePricesWithJap().catch(() => null);
 
-  const [keyInfo, { data: services }, config, japMap] = await Promise.all([
+  const [keyInfo, services, config, japMap] = await Promise.all([
     getUserApiKeyInfo(profile.id),
-    supabase
-      .from("services")
-      .select("id, platform, name, rate_per_1000, min_quantity, max_quantity, provider_service_id")
-      .eq("is_active", true)
-      .order("platform")
-      .order("id"),
+    getCachedActiveServices(),
     getPricingConfig(),
     getCachedSmmServicesMap(),
   ]);
