@@ -17,23 +17,13 @@ import {
 } from "lucide-react";
 import {
   deleteAiKnowledgeAction,
-  markAiLogReviewedAction,
   saveAiKnowledgeAction,
   toggleAiKnowledgeAction,
 } from "@/app/admin/actions";
 import { FormMessage } from "@/components/form-message";
 import { useLanguage } from "@/components/language-provider";
-import { formatDate, formatNumber } from "@/lib/format";
-import type { ActionState, AiChatLog, AiKnowledge } from "@/lib/types";
-
-export type RecurringCluster = {
-  sampleQuestion: string;
-  count: number;
-  needsReviewCount: number;
-  latestAt: string;
-  latestLogId: number;
-  latestReply: string;
-};
+import { formatNumber } from "@/lib/format";
+import type { ActionState, AiKnowledge } from "@/lib/types";
 
 const initialState: ActionState = null;
 
@@ -66,12 +56,8 @@ function formatTimer(sec: number): string {
 
 export function AiTrainerClient({
   knowledge,
-  needsReviewLogs,
-  recurringClusters,
 }: {
   knowledge: AiKnowledge[];
-  needsReviewLogs: AiChatLog[];
-  recurringClusters: RecurringCluster[];
 }) {
   const { lang } = useLanguage();
   const isEn = lang === "en";
@@ -80,7 +66,6 @@ export function AiTrainerClient({
   const [state, action, saving] = useActionState(saveAiKnowledgeAction, initialState);
 
   const [editId, setEditId] = useState<number>(0);
-  const [linkedLogId, setLinkedLogId] = useState<number>(0);
   const [topic, setTopic] = useState("");
   const [keywords, setKeywords] = useState("");
   const [answer, setAnswer] = useState("");
@@ -104,7 +89,6 @@ export function AiTrainerClient({
 
   function resetForm() {
     setEditId(0);
-    setLinkedLogId(0);
     setTopic("");
     setKeywords("");
     setAnswer("");
@@ -118,7 +102,6 @@ export function AiTrainerClient({
 
   function loadForEdit(item: AiKnowledge) {
     setEditId(item.id);
-    setLinkedLogId(0);
     setTopic(item.topic);
     setKeywords(item.keywords.join(", "));
     setAnswer(item.answer);
@@ -134,7 +117,6 @@ export function AiTrainerClient({
     image?: { mimeType: string; data: string };
     draftQuestion?: string;
     existingAnswer?: string;
-    logId?: number;
   }) {
     setToolError(null);
     setExtracting(true);
@@ -160,7 +142,6 @@ export function AiTrainerClient({
         setToolError(json.error ?? "Imeshindikana kutafsiri na AI.");
         return;
       }
-      if (opts.logId) setLinkedLogId(opts.logId);
       if (json.topic) setTopic(json.topic);
       if (json.keywords && json.keywords.length > 0) setKeywords(json.keywords.join(", "));
       if (json.answer) setAnswer(json.answer);
@@ -440,7 +421,6 @@ export function AiTrainerClient({
 
         <form action={action} className="space-y-4">
           <input type="hidden" name="id" value={editId} />
-          <input type="hidden" name="log_id" value={linkedLogId} />
           <input type="hidden" name="image_url" value={imageUrl} />
           <input type="hidden" name="transcript" value={transcript} />
 
@@ -508,132 +488,7 @@ export function AiTrainerClient({
         </form>
       </div>
 
-      {/* 2. Maswali Yanayojirudia Mara kwa Mara */}
-      {recurringClusters.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-lg font-extrabold text-slate-950">
-            Maswali Yanayojirudia Zaidi Kwenye Chat
-          </h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {recurringClusters.map((c) => (
-              <div key={c.sampleQuestion} className="card space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-bold text-slate-950">&ldquo;{c.sampleQuestion}&rdquo;</div>
-                  <span className="shrink-0 rounded-full bg-slate-950 px-2.5 py-0.5 text-xs font-extrabold text-emerald-400">
-                    {c.count}x
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  Mwisho: {formatDate(c.latestAt)}
-                  {c.needsReviewCount > 0 && (
-                    <span className="ml-2 font-bold text-amber-700">
-                      · {c.needsReviewCount} zinahitaji mafunzo
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={extracting}
-                    onClick={() =>
-                      void extractWithAi({
-                        draftQuestion: c.sampleQuestion,
-                        existingAnswer: c.latestReply,
-                        logId: c.latestLogId,
-                      })
-                    }
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" /> Pendekeza Jibu &amp; Fundisha
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditId(0);
-                      setLinkedLogId(c.latestLogId);
-                      setTopic(c.sampleQuestion.slice(0, 120));
-                      setAnswer("");
-                      formTopRef.current?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    className="rounded-full bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-300"
-                  >
-                    Andika Jibu Mwenyewe
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 3. Mazungumzo Mapya / Yaliyomshinda AI */}
-      {needsReviewLogs.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-extrabold text-slate-950">
-              Maswali Yanayohitaji Ukaguzi wa Admin ({needsReviewLogs.length})
-            </h2>
-          </div>
-          <div className="space-y-3">
-            {needsReviewLogs.map((log) => (
-              <div key={log.id} className="card space-y-2.5 border border-amber-200">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded bg-slate-950 px-2 py-0.5 font-mono font-bold text-emerald-400">
-                      #{log.id}
-                    </span>
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
-                      {log.engine}
-                    </span>
-                    {log.has_image && (
-                      <span className="rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-800">
-                        Picha
-                      </span>
-                    )}
-                    {log.has_voice && (
-                      <span className="rounded-full bg-purple-100 px-2 py-0.5 font-bold text-purple-800">
-                        Voice Note
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-slate-500">{formatDate(log.created_at)}</span>
-                </div>
-
-                <div className="text-sm font-bold text-slate-950">{log.question}</div>
-                <div className="rounded-xl bg-[#e5ebf2]/70 p-2.5 text-xs text-slate-700">
-                  <span className="font-bold text-slate-900">Jibu la AI: </span>
-                  {log.reply}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={extracting}
-                    onClick={() =>
-                      void extractWithAi({
-                        draftQuestion: log.question,
-                        existingAnswer: log.reply,
-                        logId: log.id,
-                      })
-                    }
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" /> Fundisha AI Jibu Sahihi
-                  </button>
-                  <form action={markAiLogReviewedAction}>
-                    <input type="hidden" name="id" value={log.id} />
-                    <button className="rounded-full bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-300">
-                      Imekaguliwa ✓
-                    </button>
-                  </form>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 4. Maktaba ya Maarifa Yaliyohifadhiwa */}
+      {/* 2. Maktaba ya Maarifa Yaliyohifadhiwa */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold text-slate-950">
