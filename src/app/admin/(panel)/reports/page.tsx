@@ -1,20 +1,34 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CheckCircle2, Clock, ExternalLink, MessageSquareWarning, Save, SearchCheck } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  Crown,
+  ExternalLink,
+  MessageSquareWarning,
+  Save,
+  SearchCheck,
+} from "lucide-react";
 import { getAdminDb } from "@/lib/admin-auth";
+import { listResellersWithKeys } from "@/lib/api-keys";
 import { matchesAdminQuery } from "@/lib/admin-search";
 import { updateSupportReportAction } from "@/app/admin/actions";
 import { AdminSearchBar } from "@/components/admin-search-bar";
 import { Bi } from "@/components/bi";
 import { PageSkeleton } from "@/components/skeleton";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate, formatNumber, formatTZS } from "@/lib/format";
 import { getCategoryLabel, REPORT_STATUS_MAP } from "@/lib/support-reports";
 import type { SupportReport } from "@/lib/types";
 
 export const metadata = { title: "Ripoti za Matatizo" };
 
-function pickProfile(raw: unknown): { full_name: string | null; email: string | null; phone: string | null } | null {
+function pickProfile(raw: unknown): {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  affiliate_balance: number;
+} | null {
   const row = Array.isArray(raw) ? raw[0] : raw;
   if (!row || typeof row !== "object") return null;
   const r = row as Record<string, unknown>;
@@ -22,6 +36,7 @@ function pickProfile(raw: unknown): { full_name: string | null; email: string | 
     full_name: typeof r.full_name === "string" ? r.full_name : null,
     email: typeof r.email === "string" ? r.email : null,
     phone: typeof r.phone === "string" ? r.phone : null,
+    affiliate_balance: Number(r.affiliate_balance ?? 0),
   };
 }
 
@@ -38,8 +53,8 @@ export default function AdminReportsPage({
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           <Bi
-            sw="Kagua ripoti zenye screenshots kutoka kwa watumiaji, badilisha hali na uandike jibu (ndani ya saa 24–48)."
-            en="Review user issue reports with screenshots, update status, and send a reply within 24–48 hours."
+            sw="Ripoti za wateja wenye malipo makubwa, Reseller API na Affiliate zimepewa kipaumbele cha juu moja kwa moja ili zijibiwe mapema."
+            en="Reports from high-value payers, API Resellers, and Affiliates are automatically prioritized at the top."
           />
         </p>
       </div>
@@ -59,22 +74,26 @@ async function ReportsLoader({
   const q = (sp?.q ?? "").trim();
   const db = await getAdminDb();
 
-  const { data, error } = await db
-    .from("support_reports")
-    .select("*, profiles(full_name, email, phone)")
-    .order("created_at", { ascending: false })
-    .limit(500);
+  const [{ data, error }, resellerKeys] = await Promise.all([
+    db
+      .from("support_reports")
+      .select("*, profiles(full_name, email, phone, affiliate_balance)")
+      .order("created_at", { ascending: false })
+      .limit(500),
+    listResellersWithKeys().catch(() => []),
+  ]);
 
   if (error) {
     return (
       <div className="card border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
-        Jedwali la <code>support_reports</code> bado halijaongezwa kwenye Supabase SQL Editor. Endesha kipande cha{" "}
-        <code>support_reports</code> kutoka <code>supabase/schema.sql</code> kisha uonyeshe upya ukurasa huu.
+        {error.message?.includes("permission denied")
+          ? "Jedwali la support_reports linahitaji GRANT ya service_role na authenticated. Endesha GRANT kutoka supabase/schema.sql kisha uonyeshe upya."
+          : "Jedwali la support_reports bado halijaongezwa kwenye Supabase SQL Editor."}
       </div>
     );
   }
 
-  const allReports = (data ?? []).map((row) => ({
+  const rawReports = (data ?? []).map((row) => ({
     id: Number(row.id),
     user_id: String(row.user_id),
     category: String(row.category),
@@ -88,12 +107,102 @@ async function ReportsLoader({
     profile: pickProfile(row.profiles),
   }));
 
+  const reporterIds = Array.from(new Set(rawReports.map((r) => r.user_id)));
+  const resellerSet = new Set(resellerKeys.map((r) => r.userId));
+
+  const depositsByUser = new Map<string, number>();
+  const spendByUser = new Map<string, number>();
+  const referralsByUser = new Map<string, number>();
+
+  if (reporterIds.length > 0) {
+    const [depRes, ordRes, refRes] = await Promise.all([
+      db
+        .from("transactions")
+        .select("user_id, amount")
+        .eq("type", "deposit")
+        .eq("status", "completed")
+        .in("user_id", reporterIds),
+      db
+        .from("orders")
+        .select("user_id, cost")
+        .neq("status", "cancelled")
+        .in("user_id", reporterIds),
+      db
+        .from("profiles")
+        .select("referred_by")
+        .in("referred_by", reporterIds),
+    ]);
+
+    for (const d of depRes.data ?? []) {
+      const uid = String(d.user_id);
+      depositsByUser.set(uid, (depositsByUser.get(uid) ?? 0) + Number(d.amount ?? 0));
+    }
+    for (const o of ordRes.data ?? []) {
+      const uid = String(o.user_id);
+      spendByUser.set(uid, (spendByUser.get(uid) ?? 0) + Number(o.cost ?? 0));
+    }
+    for (const ref of refRes.data ?? []) {
+      const uid = ref.referred_by ? String(ref.referred_by) : "";
+      if (uid) referralsByUser.set(uid, (referralsByUser.get(uid) ?? 0) + 1);
+    }
+  }
+
+  const allReports = rawReports.map((r) => {
+    const isReseller = resellerSet.has(r.user_id);
+    const totalDeposits = depositsByUser.get(r.user_id) ?? 0;
+    const totalSpend = spendByUser.get(r.user_id) ?? 0;
+    const referredCount = referralsByUser.get(r.user_id) ?? 0;
+    const affiliateBal = r.profile?.affiliate_balance ?? 0;
+    const isAffiliateActive = referredCount > 0 || affiliateBal > 0;
+
+    const priorityScore =
+      (isReseller ? 1_000_000 : 0) +
+      (isAffiliateActive ? 500_000 + referredCount * 50_000 : 0) +
+      totalDeposits * 2 +
+      totalSpend;
+
+    const priorityTier: "vip" | "priority" | "normal" =
+      isReseller || totalDeposits >= 50_000 || referredCount >= 2 || affiliateBal >= 5_000
+        ? "vip"
+        : isAffiliateActive || totalDeposits >= 10_000 || totalSpend >= 10_000
+          ? "priority"
+          : "normal";
+
+    return {
+      ...r,
+      isReseller,
+      isAffiliateActive,
+      referredCount,
+      totalDeposits,
+      totalSpend,
+      priorityScore,
+      priorityTier,
+    };
+  });
+
+  const sortedReports = [...allReports].sort((a, b) => {
+    const aOpen = a.status === "pending" || a.status === "in_review" ? 0 : 1;
+    const bOpen = b.status === "pending" || b.status === "in_review" ? 0 : 1;
+    if (aOpen !== bOpen) return aOpen - bOpen;
+
+    if (aOpen === 0) {
+      if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
+      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    }
+    return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+  });
+
   const pendingCount = allReports.filter((r) => r.status === "pending").length;
   const reviewCount = allReports.filter((r) => r.status === "in_review").length;
   const resolvedCount = allReports.filter((r) => r.status === "resolved").length;
+  const vipOpenCount = allReports.filter(
+    (r) =>
+      (r.status === "pending" || r.status === "in_review") &&
+      (r.priorityTier === "vip" || r.priorityTier === "priority"),
+  ).length;
 
   const filtered = q
-    ? allReports.filter((r) =>
+    ? sortedReports.filter((r) =>
         matchesAdminQuery(q, [
           r.id,
           r.user_id,
@@ -102,12 +211,14 @@ async function ReportsLoader({
           getCategoryLabel(r.category, "en"),
           r.description,
           r.contact_phone,
+          r.isReseller ? "reseller" : "",
+          r.isAffiliateActive ? "affiliate" : "",
           r.profile?.full_name,
           r.profile?.phone,
           r.profile?.email,
         ]),
       )
-    : allReports;
+    : sortedReports;
 
   return (
     <div className="space-y-6">
@@ -119,7 +230,18 @@ async function ReportsLoader({
       />
 
       {/* Muhtasari wa Ripoti */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative overflow-hidden rounded-2xl bg-slate-950 p-4 text-white shadow-lg">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+            <Crown className="h-4 w-4" />
+            <Bi sw="Kipaumbele Wazi" en="Priority Queue" />
+          </div>
+          <div className="mt-2 text-2xl font-black">{formatNumber(vipOpenCount)}</div>
+          <div className="mt-0.5 text-[11px] text-slate-300">
+            <Bi sw="Malipo makubwa / Reseller / Affiliate" en="VIP / Resellers / Affiliates" />
+          </div>
+        </div>
+
         <div className="card flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700">
             <Clock className="h-5 w-5" />
@@ -175,18 +297,52 @@ async function ReportsLoader({
             const st = REPORT_STATUS_MAP[r.status] ?? REPORT_STATUS_MAP.pending;
             const phoneDisplay = r.contact_phone || r.profile?.phone || "-";
             return (
-              <div key={r.id} className="card space-y-4">
+              <div
+                key={r.id}
+                className={`card space-y-4 ${
+                  r.priorityTier === "vip" && (r.status === "pending" || r.status === "in_review")
+                    ? "border border-amber-300"
+                    : ""
+                }`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/70 pb-3">
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded bg-slate-950 px-2 py-0.5 font-mono text-xs font-bold text-emerald-400">
                         #{r.id}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
-                        <MessageSquareWarning className="h-4 w-4 text-emerald-600" />
-                        {getCategoryLabel(r.category, "sw")}
-                      </span>
+                      {r.priorityTier === "vip" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-950 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+                          <Crown className="h-3 w-3" /> Kipaumbele cha Juu
+                        </span>
+                      )}
+                      {r.priorityTier === "priority" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                          Kipaumbele
+                        </span>
+                      )}
+                      {r.isReseller && (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                          Reseller API
+                        </span>
+                      )}
+                      {r.isAffiliateActive && (
+                        <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-800">
+                          Affiliate ({r.referredCount})
+                        </span>
+                      )}
+                      {r.totalDeposits > 0 && (
+                        <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-800">
+                          Amana: {formatTZS(r.totalDeposits)}
+                        </span>
+                      )}
                     </div>
+
+                    <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
+                      <MessageSquareWarning className="h-4 w-4 text-emerald-600" />
+                      {getCategoryLabel(r.category, "sw")}
+                    </div>
+
                     <div className="text-xs text-slate-600">
                       <strong className="text-slate-900">{r.profile?.full_name ?? "-"}</strong>
                       {" · "}

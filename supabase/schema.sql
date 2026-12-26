@@ -734,6 +734,10 @@ drop policy if exists "support_reports_insert_own" on public.support_reports;
 create policy "support_reports_insert_own" on public.support_reports
   for insert to authenticated with check (user_id = auth.uid());
 
+grant all on public.support_reports to service_role;
+grant select, insert on public.support_reports to authenticated;
+grant usage, select on sequence public.support_reports_id_seq to authenticated, service_role;
+
 -- ---------------------------------------------------------------------
 -- 9. KUJIFANYA ADMIN (endesha baada ya kujisajili kwenye website)
 -- ---------------------------------------------------------------------
