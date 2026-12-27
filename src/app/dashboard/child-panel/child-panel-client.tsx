@@ -213,33 +213,9 @@ export function ChildPanelClient({
           </form>
         </div>
 
-        {/* Info & DNS Setup Card */}
-        <div className="space-y-4">
-          <div className="flex flex-col justify-between rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                {isEn ? "Monthly Plan Under Kuzafasta" : "Kifurushi cha Mwezi • Chini ya Kuzafasta"}
-              </div>
-              <div className="mt-1 text-3xl font-extrabold">{formatTZS(CHILD_PANEL_MONTHLY_TZS)}</div>
-              <div className="text-xs text-slate-400">
-                {isEn ? "Per 30 days • Renewed from wallet" : "Kwa siku 30 • Inalipiwa kwa wallet"}
-              </div>
-              <div className="mt-4 space-y-2 border-t border-slate-800 pt-3 text-xs text-slate-300">
-                <div>• {isEn ? "Full panel branded with your domain" : "Website kamili yenye jina la domain yako"}</div>
-                <div>• {isEn ? "Connected directly to Kuzafasta services" : "Imeunganishwa moja kwa moja na huduma za Kuzafasta"}</div>
-                <div>• {isEn ? "Set your own retail profit prices" : "Weka bei zako mwenyewe na upate faida"}</div>
-                <div>• {isEn ? "Current wallet:" : "Salio lako:"} <b className="text-emerald-400">{formatTZS(balance)}</b></div>
-              </div>
-            </div>
-            <Link
-              href="/dashboard/api"
-              className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
-            >
-              {isEn ? "View Your Reseller API Key ->" : "Angalia Reseller API Key Yako ->"}
-            </Link>
-          </div>
-
-          <div className="card space-y-3">
+        {/* DNS Setup Card */}
+        <div>
+          <div className="card sticky top-20 space-y-3">
             <div className="flex items-center gap-2 font-bold text-slate-950">
               <Server className="h-4 w-4 text-emerald-600" />
               <span className="text-sm">{isEn ? "Domain Nameservers (DNS)" : "Nameservers za Domain"}</span>
