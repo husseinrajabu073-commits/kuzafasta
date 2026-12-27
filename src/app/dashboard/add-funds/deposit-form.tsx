@@ -243,9 +243,6 @@ function UssdGatewayForm({
                 <p className="mt-2 text-sm text-slate-700">
                   Tumetuma ombi la malipo ya <b>{formatTZS(checkout.amount)}</b> kwenye simu yako. Weka PIN yako ya Mobile Money kukamilisha. Salio litaongezeka kiotomatiki punde tu ukithibitisha.
                 </p>
-                <div className="mt-3 text-xs text-slate-500">
-                  Reference: <code className="font-bold text-emerald-700">{checkout.reference}</code>
-                </div>
               </div>
             )}
 
