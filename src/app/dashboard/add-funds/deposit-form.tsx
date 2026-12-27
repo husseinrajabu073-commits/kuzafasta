@@ -8,7 +8,6 @@ import {
   Loader2,
   CheckCircle2,
   Zap,
-  RefreshCw,
   AlertTriangle,
 } from "lucide-react";
 import { cn, formatTZS } from "@/lib/format";
@@ -67,14 +66,12 @@ function UssdGatewayForm({
   const [amount, setAmount] = useState<number>(initialCheckout?.amount ?? 10000);
   const [phone, setPhone] = useState(initialCheckout?.phone || defaultPhone);
   const [submitting, setSubmitting] = useState(false);
-  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [checkout, setCheckout] = useState<ActiveCheckout | null>(initialCheckout);
   const submittingRef = useRef(false);
 
   const pollStatus = useCallback(
-    async (reference: string, customStatusUrl?: string, silent = false) => {
-      if (!silent) setChecking(true);
+    async (reference: string, customStatusUrl?: string) => {
       try {
         const targetUrl = customStatusUrl || gateway.statusUrl;
         const res = await fetch(
@@ -84,7 +81,6 @@ function UssdGatewayForm({
           status?: ActiveCheckout["status"];
           error?: string;
         };
-        if (json.error && !silent) setError(json.error);
         if (json.status) {
           setCheckout((prev) => (prev ? { ...prev, status: json.status! } : prev));
           if (json.status === "COMPLETED") {
@@ -93,8 +89,6 @@ function UssdGatewayForm({
         }
       } catch {
         // Ignore transient network errors during background poll
-      } finally {
-        if (!silent) setChecking(false);
       }
     },
     [gateway.statusUrl, router],
@@ -103,10 +97,10 @@ function UssdGatewayForm({
   useEffect(() => {
     if (!checkout || checkout.status !== "PENDING") return;
     const initial = setTimeout(() => {
-      void pollStatus(checkout.reference, checkout.statusUrl, true);
+      void pollStatus(checkout.reference, checkout.statusUrl);
     }, 1500);
     const id = setInterval(() => {
-      void pollStatus(checkout.reference, checkout.statusUrl, true);
+      void pollStatus(checkout.reference, checkout.statusUrl);
     }, 4000);
     return () => {
       clearTimeout(initial);
@@ -277,17 +271,6 @@ function UssdGatewayForm({
             <FormMessage error={error} />
 
             <div className="flex flex-wrap gap-2">
-              {checkout.status === "PENDING" && (
-                <button
-                  type="button"
-                  disabled={checking}
-                  onClick={() => void pollStatus(checkout.reference, checkout.statusUrl, false)}
-                  className="btn-primary"
-                >
-                  {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                  {isEn ? "Check Payment Status" : "Angalia Hali ya Malipo"}
-                </button>
-              )}
               {checkout.status === "COMPLETED" && (
                 <Link href="/dashboard/new-order" className="btn-primary">
                   {isEn ? "Place New Order" : "Weka Oda Mpya"} <ArrowRight className="h-4 w-4" />
