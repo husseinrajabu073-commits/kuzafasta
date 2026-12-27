@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { collectHarakaPayment, isHarakaConfigured } from "@/lib/harakapay";
-import { isMobileMoneyTzPhone, normalizeTzPhone } from "@/lib/phone";
+import { isMobileMoneyTzPhone, MOBILE_MONEY_ERROR, normalizeTzPhone } from "@/lib/phone";
 
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
@@ -26,13 +26,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Kiasi cha chini cha kuweka salio ni TZS 1,000." }, { status: 400 });
   }
   if (!isMobileMoneyTzPhone(phone)) {
-    return NextResponse.json(
-      {
-        error:
-          "Namba hii haiungi mkono Mobile Money (tumia M-Pesa 074/075/076, Yas 065/067/071/077, Airtel 068/069/078, au HaloPesa 061/062).",
-      },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: MOBILE_MONEY_ERROR }, { status: 400 });
   }
 
   const supabase = await createClient();

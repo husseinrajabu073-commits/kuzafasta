@@ -15,8 +15,11 @@ const MOBILE_MONEY_PREFIXES = new Set([
   "065", "067", "071", "077", // Mixx by Yas (Tigo / Zantel)
   "068", "069", "078", // Airtel Money
   "073", // T-Pesa (TTCL)
-  "074", "075", "076", // M-Pesa (Vodacom)
+  "074", "075", "076", "079", // M-Pesa (Vodacom)
 ]);
+
+export const MOBILE_MONEY_ERROR =
+  "Namba hii haiungi mkono Mobile Money (tumia M-Pesa 074/075/076/079, Yas 065/067/071/077, Airtel 068/069/078, au HaloPesa 061/062).";
 
 export function isMobileMoneyTzPhone(normalized: string) {
   return isValidTzPhone(normalized) && MOBILE_MONEY_PREFIXES.has(normalized.slice(0, 3));
