@@ -128,6 +128,8 @@ async function DepositLoader() {
                         <Bi sw="Lipa kwa Simu (Kuu)" en="Mobile Money (Primary)" />
                       ) : t.method === "harakapay" ? (
                         <Bi sw="Lipa kwa Simu (Mbadala)" en="Mobile Money (Backup)" />
+                      ) : t.method === "child_panel" ? (
+                        "Child Panel"
                       ) : (
                         PAYMENT_METHODS.find((m) => m.id === t.method)?.name ?? (t.method === "admin" ? "Admin" : "-")
                       )}

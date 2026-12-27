@@ -120,4 +120,19 @@ export type AiChatLog = {
   created_at: string;
 };
 
+export type ChildPanel = {
+  id: number;
+  user_id: string;
+  domain: string;
+  currency: "TZS" | "USD" | "KES" | "UGX";
+  admin_username: string;
+  admin_password?: string;
+  monthly_price: number;
+  status: "pending" | "active" | "suspended" | "cancelled";
+  admin_note: string | null;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ActionState = { ok?: boolean; error?: string; message?: string } | null;

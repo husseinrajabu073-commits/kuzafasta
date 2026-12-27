@@ -9,6 +9,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard/orders", label: "Historia ya Oda", labelEn: "Order History", icon: "orders" },
   { href: "/dashboard/add-funds", label: "Weka Salio", labelEn: "Add Funds", icon: "funds" },
   { href: "/dashboard/api", label: "API ya Wauzaji", labelEn: "Reseller API", icon: "api" },
+  { href: "/dashboard/child-panel", label: "Child Panel", labelEn: "Child Panel", icon: "childpanel" },
   { href: "/dashboard/affiliate", label: "Alika & Pata 5%", labelEn: "Affiliate (5%)", icon: "affiliate" },
   { href: "/dashboard/profile", label: "Wasifu Wangu", labelEn: "My Profile", icon: "profile" },
   { href: "/dashboard/report", label: "Ripoti Tatizo", labelEn: "Report an Issue", icon: "report" },

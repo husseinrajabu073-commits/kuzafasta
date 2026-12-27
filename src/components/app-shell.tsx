@@ -22,6 +22,7 @@ import {
   Gift,
   MessageSquareWarning,
   Bot,
+  Globe,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -46,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
   affiliate: Gift,
   report: MessageSquareWarning,
   bot: Bot,
+  childpanel: Globe,
 };
 
 export type NavItem = {

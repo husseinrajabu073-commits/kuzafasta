@@ -13,6 +13,7 @@ const NAV: NavItem[] = [
   { href: "/admin/payments", label: "Malipo", labelEn: "Payments", icon: "payments" },
   { href: "/admin/affiliates", label: "Alika & Pata 5%", labelEn: "Affiliate (5%)", icon: "affiliate" },
   { href: "/admin/resellers", label: "Reseller API", labelEn: "Reseller API", icon: "api" },
+  { href: "/admin/child-panels", label: "Child Panels", labelEn: "Child Panels", icon: "childpanel" },
   { href: "/admin/reports", label: "Ripoti za Matatizo", labelEn: "Issue Reports", icon: "report" },
   { href: "/admin/ai", label: "Mafunzo ya AI", labelEn: "AI Training", icon: "bot" },
   { href: "/", label: "Rudi Mwanzo", labelEn: "Back Home", icon: "dashboard" },

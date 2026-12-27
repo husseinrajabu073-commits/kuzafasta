@@ -258,6 +258,39 @@ export async function updateSupportReportAction(formData: FormData) {
   refresh();
 }
 
+export async function updateChildPanelAction(formData: FormData) {
+  const db = await getAdminDb();
+  const id = Number(formData.get("id"));
+  const status = String(formData.get("status") ?? "").trim();
+  const adminNote = String(formData.get("admin_note") ?? "").trim() || null;
+
+  if (!Number.isInteger(id) || id <= 0) return;
+  if (!["pending", "active", "suspended", "cancelled"].includes(status)) return;
+
+  const { data: current } = await db
+    .from("child_panels")
+    .select("expires_at")
+    .eq("id", id)
+    .single();
+
+  let expiresAt = current?.expires_at ?? null;
+  if (status === "active" && (!expiresAt || new Date(expiresAt).getTime() <= Date.now())) {
+    expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString();
+  }
+
+  await db
+    .from("child_panels")
+    .update({
+      status,
+      admin_note: adminNote,
+      expires_at: expiresAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  refresh();
+}
+
 export async function saveAiKnowledgeAction(
   _prev: ActionState,
   formData: FormData,
