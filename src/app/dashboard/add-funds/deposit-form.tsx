@@ -6,7 +6,6 @@ import {
   Loader2,
   CheckCircle2,
   Zap,
-  ExternalLink,
   RefreshCw,
   AlertTriangle,
 } from "lucide-react";
@@ -67,7 +66,6 @@ function UssdGatewayForm({
   const [phone, setPhone] = useState(initialCheckout?.phone || defaultPhone);
   const [submitting, setSubmitting] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [retryingPush, setRetryingPush] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [checkout, setCheckout] = useState<ActiveCheckout | null>(initialCheckout);
 
@@ -136,36 +134,6 @@ function UssdGatewayForm({
       setError("Tatizo la mtandao. Jaribu tena.");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function retryAlternativePush() {
-    if (!checkout) return;
-    setError(undefined);
-    setRetryingPush(true);
-    try {
-      await fetch("/api/payments/cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference: checkout.reference }),
-      }).catch(() => null);
-
-      const res = await fetch("/api/payments/harakapay/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: checkout.amount, phone: checkout.phone }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error ?? "Imeshindikana kutuma tena push.");
-      } else {
-        setCheckout(json as ActiveCheckout);
-        router.refresh();
-      }
-    } catch {
-      setError("Tatizo la mtandao. Jaribu tena.");
-    } finally {
-      setRetryingPush(false);
     }
   }
 
@@ -275,10 +243,6 @@ function UssdGatewayForm({
                 <p className="mt-2 text-sm text-slate-700">
                   Tumetuma ombi la malipo ya <b>{formatTZS(checkout.amount)}</b> kwenye simu yako. Weka PIN yako ya Mobile Money kukamilisha. Salio litaongezeka kiotomatiki punde tu ukithibitisha.
                 </p>
-                <p className="mt-2 text-xs text-slate-600">
-                  Kama ujumbe wa PIN haujatokea ndani ya sekunde 10, bonyeza <b>Tuma Tena Push</b>{" "}
-                  {checkout.checkoutUrl ? <>au <b>Fungua Link ya Malipo</b></> : ""} hapa chini.
-                </p>
                 <div className="mt-3 text-xs text-slate-500">
                   Reference: <code className="font-bold text-emerald-700">{checkout.reference}</code>
                 </div>
@@ -320,27 +284,6 @@ function UssdGatewayForm({
                   {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                   Angalia Hali ya Malipo
                 </button>
-              )}
-              {checkout.status === "PENDING" && checkout.statusUrl !== "/api/payments/harakapay/status" && (
-                <button
-                  type="button"
-                  disabled={retryingPush}
-                  onClick={() => void retryAlternativePush()}
-                  className="btn-ghost"
-                >
-                  {retryingPush ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4 text-emerald-600" />}
-                  Tuma Tena Push
-                </button>
-              )}
-              {checkout.status === "PENDING" && checkout.checkoutUrl && (
-                <a
-                  href={checkout.checkoutUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-ghost"
-                >
-                  <ExternalLink className="h-4 w-4" /> Fungua Link ya Malipo
-                </a>
               )}
               <button
                 type="button"
