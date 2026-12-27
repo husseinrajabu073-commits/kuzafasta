@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import {
   ArrowRightLeft,
   Banknote,
@@ -58,7 +58,12 @@ export function AffiliateClient({
     null,
   );
 
-  const referralUrl = `https://kuzafasta.vercel.app/?ref=${encodeURIComponent(referralCode)}`;
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "https://kuzafasta.onrender.com",
+  );
+  const referralUrl = `${origin}/?ref=${encodeURIComponent(referralCode)}`;
 
   async function copyLink() {
     await navigator.clipboard.writeText(referralUrl);

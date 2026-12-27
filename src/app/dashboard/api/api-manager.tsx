@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import {
   Check,
   Code2,
@@ -32,7 +32,7 @@ type ApiServiceRow = {
   max_quantity: number;
 };
 
-const API_URL = "https://kuzafasta.vercel.app/api/v2";
+const DEFAULT_ORIGIN = "https://kuzafasta.onrender.com";
 
 export function ApiManager({
   initialBalance,
@@ -57,6 +57,12 @@ export function ApiManager({
     maskedKey: initialMaskedKey,
     createdAt: initialCreatedAt,
   };
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => DEFAULT_ORIGIN,
+  );
+  const apiUrl = `${origin}/api/v2`;
   const [state, action, pending] = useActionState(apiKeyFormAction, initialState);
   const [showKey, setShowKey] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -119,11 +125,11 @@ export function ApiManager({
           <label className="label">API URL (Endpoint)</label>
           <div className="flex flex-wrap items-center gap-2">
             <div className="neu-inset flex-1 truncate px-3.5 py-2.5 font-mono text-xs font-semibold text-slate-800 sm:text-sm">
-              {API_URL}
+              {apiUrl}
             </div>
             <button
               type="button"
-              onClick={() => void copyText("url", API_URL)}
+              onClick={() => void copyText("url", apiUrl)}
               className="btn-ghost !px-4 !py-2.5 text-xs"
             >
               {copiedId === "url" ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
@@ -210,7 +216,7 @@ export function ApiManager({
         <div>
           <h2 className="text-base font-extrabold text-slate-950">Maelekezo ya Kuunganisha (`POST` / `GET`)</h2>
           <p className="mt-1 text-xs text-slate-600">
-            Inakubali `application/json`, `application/x-www-form-urlencoded`, na `multipart/form-data` kwenye {API_URL} — inafanya kazi moja kwa moja na PerfectPanel, Child Panel, PHP, Node.js na Python.
+            Inakubali `application/json`, `application/x-www-form-urlencoded`, na `multipart/form-data` kwenye {apiUrl} — inafanya kazi moja kwa moja na PerfectPanel, Child Panel, PHP, Node.js na Python.
           </p>
         </div>
 
@@ -220,7 +226,7 @@ export function ApiManager({
               1. Angalia Salio (`balance`)
             </div>
             <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 text-[11px] text-emerald-300">
-{`POST ${API_URL}
+{`POST ${apiUrl}
 {
   "key": "${displayKeyForSnippet}",
   "action": "balance"
@@ -236,7 +242,7 @@ export function ApiManager({
               2. Orodha ya Huduma (`services`)
             </div>
             <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 text-[11px] text-emerald-300">
-{`POST ${API_URL}
+{`POST ${apiUrl}
 {
   "key": "${displayKeyForSnippet}",
   "action": "services"
@@ -252,7 +258,7 @@ export function ApiManager({
               3. Tuma Oda Mpya (`add`)
             </div>
             <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 text-[11px] text-emerald-300">
-{`POST ${API_URL}
+{`POST ${apiUrl}
 {
   "key": "${displayKeyForSnippet}",
   "action": "add",
@@ -271,7 +277,7 @@ export function ApiManager({
               4. Kagua Hali ya Oda (`status`)
             </div>
             <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 text-[11px] text-emerald-300">
-{`POST ${API_URL}
+{`POST ${apiUrl}
 {
   "key": "${displayKeyForSnippet}",
   "action": "status",
