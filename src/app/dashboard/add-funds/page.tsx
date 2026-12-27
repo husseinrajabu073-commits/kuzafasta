@@ -51,13 +51,24 @@ async function DepositLoader() {
   const normalizedProfilePhone = normalizeTzPhone(profile.phone ?? "");
   const defaultPhone = isMobileMoneyTzPhone(normalizedProfilePhone) ? normalizedProfilePhone : "";
 
+  const latestCompletedGateway = txs.find(
+    (t) =>
+      t.type === "deposit" &&
+      t.status === "completed" &&
+      (t.method === "pressopay" || t.method === "harakapay"),
+  );
+  const completedCutoffMs = latestCompletedGateway
+    ? new Date(latestCompletedGateway.created_at).getTime() + 2 * 60_000
+    : 0;
+
   const recentPending = txs.find(
     (t) =>
       t.type === "deposit" &&
       t.status === "pending" &&
       t.reference &&
       (t.method === "pressopay" || t.method === "harakapay") &&
-      new Date(t.created_at).getTime() >= recentCutoffMs,
+      new Date(t.created_at).getTime() >= recentCutoffMs &&
+      new Date(t.created_at).getTime() > completedCutoffMs,
   );
 
   const initialCheckout = recentPending?.reference

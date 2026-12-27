@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ArrowRight,
   Loader2,
   CheckCircle2,
   Zap,
@@ -68,10 +70,11 @@ function UssdGatewayForm({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [checkout, setCheckout] = useState<ActiveCheckout | null>(initialCheckout);
+  const submittingRef = useRef(false);
 
   const pollStatus = useCallback(
-    async (reference: string, customStatusUrl?: string) => {
-      setChecking(true);
+    async (reference: string, customStatusUrl?: string, silent = false) => {
+      if (!silent) setChecking(true);
       try {
         const targetUrl = customStatusUrl || gateway.statusUrl;
         const res = await fetch(
@@ -81,7 +84,7 @@ function UssdGatewayForm({
           status?: ActiveCheckout["status"];
           error?: string;
         };
-        if (json.error) setError(json.error);
+        if (json.error && !silent) setError(json.error);
         if (json.status) {
           setCheckout((prev) => (prev ? { ...prev, status: json.status! } : prev));
           if (json.status === "COMPLETED") {
@@ -91,7 +94,7 @@ function UssdGatewayForm({
       } catch {
         // Ignore transient network errors during background poll
       } finally {
-        setChecking(false);
+        if (!silent) setChecking(false);
       }
     },
     [gateway.statusUrl, router],
@@ -100,10 +103,10 @@ function UssdGatewayForm({
   useEffect(() => {
     if (!checkout || checkout.status !== "PENDING") return;
     const initial = setTimeout(() => {
-      void pollStatus(checkout.reference, checkout.statusUrl);
-    }, 500);
+      void pollStatus(checkout.reference, checkout.statusUrl, true);
+    }, 1500);
     const id = setInterval(() => {
-      void pollStatus(checkout.reference, checkout.statusUrl);
+      void pollStatus(checkout.reference, checkout.statusUrl, true);
     }, 4000);
     return () => {
       clearTimeout(initial);
@@ -113,10 +116,12 @@ function UssdGatewayForm({
 
   async function startCheckout(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError(undefined);
     if (!amount || amount < 1000) {
       return setError("Kiasi cha chini ni TZS 1,000.");
     }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch(gateway.createUrl, {
@@ -133,6 +138,7 @@ function UssdGatewayForm({
     } catch {
       setError("Tatizo la mtandao. Jaribu tena.");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -275,19 +281,30 @@ function UssdGatewayForm({
                 <button
                   type="button"
                   disabled={checking}
-                  onClick={() => void pollStatus(checkout.reference, checkout.statusUrl)}
+                  onClick={() => void pollStatus(checkout.reference, checkout.statusUrl, false)}
                   className="btn-primary"
                 >
                   {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                  Angalia Hali ya Malipo
+                  {isEn ? "Check Payment Status" : "Angalia Hali ya Malipo"}
                 </button>
+              )}
+              {checkout.status === "COMPLETED" && (
+                <Link href="/dashboard/new-order" className="btn-primary">
+                  {isEn ? "Place New Order" : "Weka Oda Mpya"} <ArrowRight className="h-4 w-4" />
+                </Link>
               )}
               <button
                 type="button"
                 onClick={() => void cancelAndReset()}
                 className="btn-ghost"
               >
-                Anza Muamala Mwingine
+                {checkout.status === "COMPLETED"
+                  ? isEn
+                    ? "Deposit Again"
+                    : "Weka Salio Tena"
+                  : isEn
+                    ? "Start Another Transaction"
+                    : "Anza Muamala Mwingine"}
               </button>
             </div>
           </div>

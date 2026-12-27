@@ -44,6 +44,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Hujaingia kwenye akaunti." }, { status: 401 });
   }
 
+  // Zuia kutuma USSD mbili mfululizo ndani ya sekunde 20 kwa kiasi na namba ileile
+  const dedupeCutoff = new Date(Date.now() - 20_000).toISOString();
+  const { data: existingPending } = await supabase
+    .from("transactions")
+    .select("reference, method")
+    .eq("user_id", user.id)
+    .eq("type", "deposit")
+    .eq("status", "pending")
+    .in("method", ["pressopay", "harakapay"])
+    .eq("amount", amount)
+    .eq("phone", buyerPhone)
+    .gte("created_at", dedupeCutoff)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existingPending?.reference) {
+    return NextResponse.json({
+      reference: existingPending.reference,
+      status: "PENDING",
+      checkoutUrl: null,
+      statusUrl:
+        existingPending.method === "harakapay"
+          ? "/api/payments/harakapay/status"
+          : "/api/payments/pressopay/status",
+      amount,
+      phone: buyerPhone,
+    });
+  }
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, email")
