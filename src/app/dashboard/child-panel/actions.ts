@@ -57,7 +57,7 @@ export async function orderChildPanelAction(
 
   if (formData.get("confirm_terms") !== "on") {
     return {
-      error: `Kubali kuwa ada ya TZS ${CHILD_PANEL_MONTHLY_TZS.toLocaleString("en-US")}/mwezi haina urejeshaji (No Refund).`,
+      error: `Kubali kuwa ${CHILD_PANEL_MONTHLY_TZS.toLocaleString("en-US")}/mwezi ikatwe kwenye wallet yako kabla ya kutuma ombi.`,
     };
   }
 

@@ -187,8 +187,8 @@ export function ChildPanelClient({
                   />
                   <span>
                     {isEn
-                      ? `I confirm ${formatTZS(CHILD_PANEL_MONTHLY_TZS)}/month will be deducted from my Kuzafasta wallet immediately and cannot be refunded once submitted.`
-                      : `Nakubali ${formatTZS(CHILD_PANEL_MONTHLY_TZS)} kwa mwezi ikatwe moja kwa moja kwenye wallet yangu ya Kuzafasta sasa na haina urejeshaji (No Refund).`}
+                      ? `I confirm ${formatTZS(CHILD_PANEL_MONTHLY_TZS)}/month will be deducted from my Kuzafasta wallet immediately.`
+                      : `Nakubali ${formatTZS(CHILD_PANEL_MONTHLY_TZS)} kwa mwezi ikatwe moja kwa moja kwenye wallet yangu ya Kuzafasta sasa.`}
                   </span>
                 </label>
               </div>
